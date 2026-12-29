@@ -20,9 +20,10 @@ public class MainActivity extends Activity {
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(false);
+        settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(false);
+        settings.setLoadsImagesAutomatically(true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
