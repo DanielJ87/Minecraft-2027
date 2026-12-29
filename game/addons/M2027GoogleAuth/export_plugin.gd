@@ -49,7 +49,7 @@ class AndroidExportPlugin extends EditorExportPlugin:
         )
         _insert_after(
             "res://android/build/settings.gradle",
-            "id 'org.jetbrains.kotlin.android' version versions.kotlinVersion",
+            "id 'org.jetbrains.kotlin.android' version",
             GOOGLE_SERVICES_VERSION
         )
 
