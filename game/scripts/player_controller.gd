@@ -9,6 +9,10 @@ class_name VoxelPlayer
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 
+const INVENTORY_PATH := "user://inventory_2027.json"
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24]
+
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var world_node: Node3D
 var touch_look_id := -1
@@ -16,12 +20,14 @@ var last_touch_position := Vector2.ZERO
 var mobile_move := Vector2.ZERO
 var mobile_jump := false
 var selected_block_kind := 1
+var inventory: Array[int] = []
 var selected_label: Label
-
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve"]
+var inventory_label: Label
 
 func _ready() -> void:
 	world_node = get_parent().get_node_or_null("World")
+	inventory = STARTER_ITEMS.duplicate()
+	_load_inventory()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if OS.has_feature("mobile"):
 		_create_mobile_hud()
@@ -32,7 +38,6 @@ func _create_mobile_hud() -> void:
 	add_child(layer)
 
 	selected_label = Label.new()
-	selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
 	selected_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	selected_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	selected_label.position = Vector2(0, 18)
@@ -42,6 +47,18 @@ func _create_mobile_hud() -> void:
 	selected_label.add_theme_constant_override("shadow_offset_x", 2)
 	selected_label.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(selected_label)
+
+	inventory_label = Label.new()
+	inventory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inventory_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	inventory_label.position = Vector2(0, 48)
+	inventory_label.size = Vector2(420, 30)
+	inventory_label.add_theme_color_override("font_color", Color.WHITE)
+	inventory_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	inventory_label.add_theme_constant_override("shadow_offset_x", 2)
+	inventory_label.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(inventory_label)
+	_update_inventory_hud()
 
 	var movement := Control.new()
 	movement.name = "MovementPad"
@@ -100,16 +117,42 @@ func _run_mobile_action(action: String) -> void:
 		"break": break_or_place_block(false)
 		"place": break_or_place_block(true)
 		"cycle": _select_next_block()
-		"save":
-			if world_node != null and world_node.call("save_world"):
-				print("Mundo guardado")
+		"save": _save_game()
 
 func _select_next_block() -> void:
 	selected_block_kind += 1
 	if selected_block_kind >= BLOCK_NAMES.size():
 		selected_block_kind = 1
+	_update_inventory_hud()
+
+func _update_inventory_hud() -> void:
 	if selected_label != null:
 		selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
+	if inventory_label != null and inventory.size() >= BLOCK_NAMES.size():
+		inventory_label.text = "Cantidad: " + str(inventory[selected_block_kind]) + "  |  TIPO: cambiar bloque"
+
+func _load_inventory() -> void:
+	if not FileAccess.file_exists(INVENTORY_PATH):
+		return
+	var file := FileAccess.open(INVENTORY_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if data is Dictionary and data.get("items") is Array:
+		var saved: Array = data["items"]
+		for i in range(1, min(saved.size(), inventory.size())):
+			inventory[i] = max(0, int(saved[i]))
+
+func _save_inventory() -> void:
+	var file := FileAccess.open(INVENTORY_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"version": 1, "items": inventory}))
+
+func _save_game() -> void:
+	if world_node != null:
+		world_node.call("save_world")
+	_save_inventory()
+	print("Mundo e inventario guardados")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
@@ -125,12 +168,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F5:
-		if world_node != null:
-			world_node.call("save_world")
+		_save_game()
 	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_7:
 		selected_block_kind = event.keycode - KEY_0
-		if selected_label != null:
-			selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
+		_update_inventory_hud()
 	elif event is InputEventScreenTouch:
 		if event.pressed and touch_look_id == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
 			touch_look_id = event.index
@@ -183,7 +224,19 @@ func break_or_place_block(place: bool) -> void:
 		point -= normal * 0.05
 	var cell := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
 	if place:
+		if inventory[selected_block_kind] <= 0:
+			print("No quedan bloques de " + BLOCK_NAMES[selected_block_kind])
+			return
 		if global_position.distance_to(Vector3(cell)) <= reach and global_position.distance_to(Vector3(cell)) > 1.35:
 			world_node.call("set_block", cell, selected_block_kind)
+			inventory[selected_block_kind] -= 1
+			_save_inventory()
+			_update_inventory_hud()
 	else:
+		var mined_kind := int(world_node.call("get_block", cell))
+		if mined_kind <= 0 or mined_kind >= inventory.size():
+			return
 		world_node.call("set_block", cell, 0)
+		inventory[mined_kind] += 1
+		_save_inventory()
+		_update_inventory_hud()
