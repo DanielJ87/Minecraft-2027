@@ -1,20 +1,28 @@
-# Mundos de Bloques 2027 — base Godot
+# MINECRAFT 2027 — juego sandbox voxel original
 
-Este directorio inicia la migración desde la demostración WebView/Three.js a un proyecto 3D nativo en Godot 4.3, usando el renderizador Compatibility para ampliar la compatibilidad con teléfonos Android.
+Proyecto propio de mundo 3D de bloques. No es una copia ni una distribución del juego Minecraft oficial.
 
-## Incluido en esta etapa
-- Proyecto Godot y escena principal.
-- Terreno voxel procedural inicial con caras expuestas y colisión.
-- Controlador 3D de personaje: caminar, correr no incluido aún, saltar, mirar con ratón o arrastrar la pantalla.
-- Interacción por rayo para romper y colocar bloques.
-- Rutinas de guardado/carga local en JSON.
+## Motor y estructura
+- Motor objetivo: Godot 4.3, renderer Compatibility para Android.
+- Proyecto del juego: carpeta `game/`.
+- Escena de entrada: `game/scenes/main.tscn`.
+- Menú gráfico: `game/scripts/main_menu.gd`.
+- Mundo y bloques: `game/scripts/block_world.gd`.
+- Jugador y controles: `game/scripts/player_controller.gd`.
+- Imagen de entrada: `game/assets/menu_bg.png`.
 
-## Pendiente antes de considerarlo un juego terminado
-- Controles táctiles visibles y configurables.
-- Chunks y carga/descarga por distancia para mundos grandes.
-- Texturas originales, modelos, animaciones, sonidos y música.
-- Inventario, herramientas, crafting, criaturas, IA, biomas, cuevas, agua y ciclo climático.
-- Optimización y pruebas reales en distintos dispositivos.
-- Exportación Android firmada y validación de instalación.
+## Sistemas ya incorporados al código
+- Menú de entrada con imagen y botones.
+- Generación procedural inicial de terreno con césped, tierra y piedra.
+- Árboles voxel con troncos y hojas.
+- Cámara en tercera persona y movimiento del jugador.
+- Romper y colocar bloques mediante raycast.
+- Controles táctiles en pantalla para caminar, saltar, romper, colocar y guardar.
+- Guardado/carga local de bloques en `user://world_2027.json`.
+- Cielo procedural e iluminación direccional.
 
-No contiene recursos de Minecraft ni pretende ser una copia de sus assets. El contenido final deberá ser original.
+## Estado honesto
+Estos sistemas están incorporados al código fuente, pero todavía requieren importación, ejecución y pruebas en Godot 4.3. No se declara una compilación APK ni compatibilidad confirmada con dispositivos Android hasta completar esas pruebas. El mundo actual es una primera base técnica: aún faltan chunks optimizados, biomas variados, agua, cuevas, inventario/crafting, criaturas, audio, ciclo día/noche y pruebas de rendimiento.
+
+## Abrir el proyecto
+Abrir Godot 4.3 e importar el proyecto ubicado en `game/project.godot`.
