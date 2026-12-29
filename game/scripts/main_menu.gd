@@ -17,6 +17,11 @@ var _loading_overlay: ColorRect
 var _loading_label: Label
 var _character_config := ConfigFile.new()
 var _creator_controls: Dictionary = {}
+var _network_peer: ENetMultiplayerPeer
+var _network_mode := "wifi"
+var _network_address_input: LineEdit
+var _network_port_input: SpinBox
+var _network_connecting := false
 const CHARACTER_CONFIG_PATH := "user://character_2027.cfg"
 const GAMEPLAY_SCENE := "res://scenes/gameplay.tscn"
 
@@ -28,6 +33,9 @@ func _ready() -> void:
 	_settings.load("user://settings.cfg")
 	_build_hotspots()
 	UpdateManager.check_finished.connect(_on_update_check_finished)
+	multiplayer.connected_to_server.connect(_on_network_connected_to_server)
+	multiplayer.connection_failed.connect(_on_network_connection_failed)
+	multiplayer.server_disconnected.connect(_on_network_server_disconnected)
 	if UpdateManager.check_complete:
 		_on_update_check_finished(UpdateManager.update_required, "Versión comprobada.")
 	else:
@@ -305,7 +313,116 @@ func _show_loading_error(message: String) -> void:
 	_open_page("NO SE PUDO INICIAR", message)
 
 func _on_multiplayer_pressed() -> void:
-	_open_page("MULTIJUGADOR", "El modo multijugador y sus servidores todavía necesitan integración y pruebas. El modo individual está disponible desde Jugar.")
+	_open_page("MULTIJUGADOR", "Elegí cómo querés conectarte. El modo individual sigue disponible desde JUGAR.")
+	_add_page_button("JUGAR CON INTERNET", func(): _open_network_setup("internet"))
+	_add_page_button("JUGAR SIN INTERNET · WI-FI LOCAL", func(): _open_network_setup("wifi"))
+	_add_page_button("VOLVER AL MENÚ", _close_page)
+
+func _open_network_setup(mode: String) -> void:
+	_network_mode = mode
+	var title := "PARTIDA POR INTERNET" if mode == "internet" else "PARTIDA POR WI-FI LOCAL"
+	var description := ""
+	if mode == "internet":
+		description = "Conectate usando la dirección pública del anfitrión. Para alojar desde una casa se necesita abrir/redirigir el puerto UDP indicado en el router. Esta versión prepara la conexión ENet directa; todavía falta sincronizar el mundo y los jugadores."
+	else:
+		description = "Conectá ambos dispositivos a la misma red Wi-Fi. No hace falta que esa red tenga Internet. El anfitrión crea la partida y comparte su IP local y el puerto."
+	_open_page(title, description)
+
+	if mode == "wifi":
+		var addresses := _get_local_ipv4_addresses()
+		var ip_label := Label.new()
+		ip_label.text = "IP local de este dispositivo: " + (", ".join(addresses) if not addresses.is_empty() else "No se detectó una IP Wi-Fi.")
+		ip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page_content.add_child(ip_label)
+
+	var address_label := Label.new()
+	address_label.text = "Dirección IP o dominio del anfitrión (para unirse)"
+	page_content.add_child(address_label)
+	_network_address_input = LineEdit.new()
+	_network_address_input.placeholder_text = "Ej.: 192.168.1.20 o servidor.ejemplo.com"
+	_network_address_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page_content.add_child(_network_address_input)
+
+	var port_label := Label.new()
+	port_label.text = "Puerto UDP"
+	page_content.add_child(port_label)
+	_network_port_input = SpinBox.new()
+	_network_port_input.min_value = 1024
+	_network_port_input.max_value = 65535
+	_network_port_input.step = 1
+	_network_port_input.value = 24567
+	page_content.add_child(_network_port_input)
+
+	_add_page_button("CREAR PARTIDA (SOY ANFITRIÓN)", _start_network_host)
+	_add_page_button("UNIRME A UNA PARTIDA", _join_network_game)
+	_add_page_button("VOLVER", _on_multiplayer_pressed)
+
+func _get_local_ipv4_addresses() -> PackedStringArray:
+	var result := PackedStringArray()
+	for address in IP.get_local_addresses():
+		if address.count(".") == 3 and not address.begins_with("127.") and not result.has(address):
+			result.append(address)
+	return result
+
+func _start_network_host() -> void:
+	var port := int(_network_port_input.value) if _network_port_input != null else 24567
+	_disconnect_multiplayer()
+	var peer := ENetMultiplayerPeer.new()
+	var error := peer.create_server(port, 8)
+	if error != OK:
+		_open_page("NO SE PUDO CREAR LA PARTIDA", "No se pudo abrir el puerto UDP " + str(port) + ". Código: " + str(error))
+		return
+	_network_peer = peer
+	multiplayer.multiplayer_peer = _network_peer
+	var addresses := _get_local_ipv4_addresses()
+	var address_text := ", ".join(addresses) if not addresses.is_empty() else "IP local no disponible"
+	var mode_text := "Internet: configurá el reenvío UDP del puerto en el router y compartí tu IP pública." if _network_mode == "internet" else "Compartí la IP local con quienes estén conectados a la misma Wi-Fi."
+	_open_page("SALA ABIERTA", "La conexión ENet está escuchando en el puerto " + str(port) + ".\nIP local: " + address_text + "\n" + mode_text + "\n\nAviso: todavía falta sincronizar el mundo, los bloques y los movimientos para jugar una partida compartida.")
+	_add_page_button("CERRAR SALA", _disconnect_and_return)
+
+func _join_network_game() -> void:
+	var address := _network_address_input.text.strip_edges() if _network_address_input != null else ""
+	var port := int(_network_port_input.value) if _network_port_input != null else 24567
+	if address.is_empty():
+		_open_page("FALTA LA DIRECCIÓN", "Escribí la IP local del anfitrión o su dirección pública.")
+		return
+	_disconnect_multiplayer()
+	var peer := ENetMultiplayerPeer.new()
+	var error := peer.create_client(address, port)
+	if error != OK:
+		_open_page("NO SE PUDO CONECTAR", "No se pudo iniciar la conexión. Revisá la dirección y el puerto. Código: " + str(error))
+		return
+	_network_peer = peer
+	multiplayer.multiplayer_peer = _network_peer
+	_network_connecting = true
+	_open_page("CONECTANDO…", "Intentando conectar con " + address + ":" + str(port) + ".")
+	_add_page_button("CANCELAR", _disconnect_and_return)
+
+func _on_network_connected_to_server() -> void:
+	_network_connecting = false
+	_open_page("CONEXIÓN ESTABLECIDA", "El dispositivo se conectó al anfitrión. La comunicación de red está iniciada, pero todavía falta sincronizar mundo, bloques y jugadores antes de habilitar una partida compartida.")
+	_add_page_button("DESCONECTAR", _disconnect_and_return)
+
+func _on_network_connection_failed() -> void:
+	_network_connecting = false
+	_disconnect_multiplayer()
+	_open_page("NO SE PUDO CONECTAR", "No se encontró el anfitrión. Comprobá que ambos dispositivos estén en la misma Wi-Fi (modo local), o que la IP pública y el puerto UDP estén accesibles (modo Internet).")
+
+func _on_network_server_disconnected() -> void:
+	_network_connecting = false
+	_disconnect_multiplayer()
+	_open_page("SE PERDIÓ LA CONEXIÓN", "El anfitrión cerró la partida o se interrumpió la conexión.")
+
+func _disconnect_multiplayer() -> void:
+	_network_connecting = false
+	if _network_peer != null:
+		_network_peer.close()
+		_network_peer = null
+	multiplayer.multiplayer_peer = null
+
+func _disconnect_and_return() -> void:
+	_disconnect_multiplayer()
+	_on_multiplayer_pressed()
 
 func _on_options_pressed() -> void:
 	_open_page("OPCIONES", "Configuración de audio guardada en este dispositivo.")
