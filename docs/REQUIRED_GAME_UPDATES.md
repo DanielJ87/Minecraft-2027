@@ -1,0 +1,48 @@
+# MINECRAFT-2027 — Política de actualizaciones obligatorias
+
+## Requisito aprobado
+Cada vez que se publique una actualización nueva del juego, el cliente debe exigir que el jugador actualice antes de entrar al menú de partida o continuar jugando online. No habrá opción de omitir una actualización obligatoria. El objetivo es que todos jueguen con una versión compatible y segura.
+
+## Comportamiento para el jugador
+1. Al abrir el juego, comprobar la versión instalada y consultar el manifiesto oficial de actualizaciones.
+2. Si no hay una versión nueva obligatoria, continuar normalmente.
+3. Si hay una actualización obligatoria, mostrar versión, tamaño aproximado, cambios principales y progreso de descarga. Bloquear JUGAR y el acceso a partidas hasta completar la actualización.
+4. Si se trata de contenido compatible (por ejemplo, recursos, texturas, sonidos, mapas o datos de mundo), descargar e instalar ese paquete desde el actualizador integrado, validar su integridad y activarlo de forma segura.
+5. Si la actualización modifica código nativo, el ejecutable Godot, bibliotecas Android, permisos o componentes que Android no permite sustituir desde dentro de la app, descargar/abrir el flujo oficial de instalación de una APK nueva. Android debe mostrar su confirmación; la aplicación no intentará instalarse silenciosamente.
+6. Después de instalar, reiniciar si hace falta, comprobar la versión y recién entonces habilitar el juego.
+
+## Reglas técnicas y de seguridad
+- Mantener un manifiesto HTTPS versionado con `latest_version`, `minimum_supported_version`, número de compilación, tipo de actualización, URL del paquete, tamaño, SHA-256, notas y compatibilidad de esquema de datos.
+- Firmar el manifiesto o verificarlo mediante una firma criptográfica fijada en el cliente. No confiar solo en una URL ni en un número de versión enviado sin autenticación.
+- Verificar SHA-256 y firma del paquete antes de activarlo/instalarlo; rechazar archivos incompletos, alterados o de una versión inferior.
+- Publicar paquetes de contenido de forma atómica: descargar a una ubicación temporal, validar, y luego activar. Conservar la versión anterior para recuperación si falla.
+- Mantener el instalador APK firmado con la misma clave de firma de la aplicación para que Android permita actualizarla conservando sus datos. No cambiar el application ID entre versiones.
+- Nunca borrar mundos, perfil Google/Firebase, inventario ni configuraciones al actualizar. Ejecutar migraciones de datos versionadas y hacer copia de seguridad antes de cambios incompatibles.
+- Reanudar descargas interrumpidas y permitir elegir Wi-Fi o datos móviles; la obligación de actualizar no debe provocar descargas parciales ni corrupción.
+- Registrar el estado de actualización localmente: versión instalada, paquete validado, descarga pendiente y último manifiesto válido.
+- Si no hay Internet, permitir el modo offline solo cuando el último manifiesto verificado indique que la versión instalada sigue siendo válida. Si el cliente ya sabe que existe una actualización obligatoria, bloquear el juego hasta actualizar.
+- No descargar ni ejecutar código arbitrario como si fuera un paquete de recursos. Los paquetes dentro del juego deben limitarse a formatos de contenido permitidos y validados.
+
+## Distribución Android
+- Si el juego se distribuye por Google Play, usar Play In-App Updates (flujo flexible/inmediato según corresponda) y respetar los mecanismos de Google Play.
+- Si se distribuye como APK independiente, el actualizador puede descargar la APK oficial y abrir el instalador del sistema Android. El jugador tendrá que confirmar la instalación y quizá habilitar el permiso de instalar aplicaciones desconocidas para esa fuente.
+- Android no permite garantizar una sustitución silenciosa de la APK por una app común. Por eso, las actualizaciones de contenido pueden ser transparentes dentro del juego, pero las actualizaciones de código nativo requieren el flujo de instalación de Android.
+- Las actualizaciones automáticas deben usar Wi-Fi por defecto, con una opción explícita para permitir datos móviles; la exigencia de actualizar se mantiene.
+
+## Integración con cuentas y partidas
+- La actualización debe conservar la sesión Google/Firebase, UID, mundos locales, preferencias y progreso sincronizado.
+- Antes de conectarse a una partida online, el servidor debe rechazar clientes por debajo de `minimum_supported_version`.
+- El servidor puede imponer una actualización obligatoria por seguridad, compatibilidad o mantenimiento.
+- Las actualizaciones no deben requerir crear otra cuenta ni volver a registrar al jugador en el mismo dispositivo.
+
+## Pruebas obligatorias antes de publicar
+- Sin actualización disponible: el juego abre normalmente.
+- Actualización de contenido: descarga, valida, activa y conserva el mundo.
+- Actualización de APK: Android abre el instalador, actualiza sobre la versión anterior y conserva datos y sesión.
+- Descarga interrumpida, archivo corrupto, falta de espacio y pérdida de conexión: no corromper la instalación ni los mundos.
+- Versión antigua: el juego bloquea el acceso cuando el manifiesto indica que la actualización es obligatoria.
+- Offline: comportamiento correcto según el último manifiesto firmado y verificado.
+- Probar al menos ARM64 y los dispositivos Android objetivo, además de diferentes tamaños de pantalla y versiones admitidas.
+
+## Estado
+Este documento registra el requisito y el diseño aprobado. El actualizador, el manifiesto remoto, la distribución de paquetes y el flujo de instalación todavía deben implementarse y probarse. No presentar esta función como activa hasta completar esas etapas.
