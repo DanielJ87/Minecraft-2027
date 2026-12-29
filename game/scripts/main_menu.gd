@@ -224,6 +224,8 @@ func _start_game_loading() -> void:
 	if _scene_loading:
 		return
 	if UpdateManager.verification_failed_without_cache:
+		if _loading_overlay != null:
+			_loading_overlay.visible = false
 		_open_page("SIN VERIFICACIÓN", "Conectate a Internet para comprobar la versión antes de iniciar el juego por primera vez.")
 		return
 	_show_loading("PREPARANDO EL MUNDO…")
