@@ -608,7 +608,7 @@ func _build_underground_dungeon() -> void:
 	var cx := 0
 	var cz := -17
 	var floor_y := MIN_Y + 1
-	var surface_y := _height_at(cx + 4, cz)
+	var surface_y := _height_at(cx + 13, cz)
 	for x in range(-4, 5):
 		for z in range(-4, 5):
 			for y in range(floor_y, floor_y + 5):
@@ -647,7 +647,8 @@ func _build_underground_dungeon() -> void:
 		var sx := cx + 5 + step
 		var sy := floor_y + step
 		blocks[Vector3i(sx, sy, cz)] = 3
-		for clear_y in range(sy + 1, sy + 4):
+		var local_surface := _height_at(sx, cz)
+		for clear_y in range(sy + 1, local_surface + 2):
 			for side_z in range(cz - 1, cz + 2):
 				blocks.erase(Vector3i(sx, clear_y, side_z))
 		for side_z in [cz - 2, cz + 2]:
