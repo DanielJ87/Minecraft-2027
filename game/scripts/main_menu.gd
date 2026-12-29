@@ -27,29 +27,29 @@ func _ready() -> void:
 	UpdateManager.check_finished.connect(_on_update_check_finished)
 	if UpdateManager.check_complete:
 		_on_update_check_finished(UpdateManager.update_required, "Versión comprobada.")
-\telse:
-\t\t_show_status("Comprobando actualizaciones…")
+	else:
+		_show_status("Comprobando actualizaciones…")
 
 func _process(_delta: float) -> void:
-\tif not _scene_loading:
-\t\treturn
-\tvar progress: Array = [0.0]
-\tvar load_status := ResourceLoader.load_threaded_get_status(GAMEPLAY_SCENE, progress)
-\tif _loading_label != null:
-\t\tvar percent := int(round(float(progress[0]) * 100.0)) if not progress.is_empty() else 0
-\t\t_loading_label.text = "PREPARANDO EL MUNDO… " + str(percent) + "%"
-\tif load_status == ResourceLoader.THREAD_LOAD_LOADED:
-\t\tvar packed_scene := ResourceLoader.load_threaded_get(GAMEPLAY_SCENE) as PackedScene
-\t\t_scene_loading = false
-\t\tif packed_scene == null:
-\t\t\t_show_loading_error("No se pudo preparar la escena del mundo.")
-\t\t\treturn
-\t\tvar change_error := get_tree().change_scene_to_packed(packed_scene)
-\t\tif change_error != OK:
-\t\t\t_show_loading_error("No se pudo abrir el mundo. Código: " + str(change_error))
-\telif load_status == ResourceLoader.THREAD_LOAD_FAILED or load_status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-\t\t_scene_loading = false
-\t\t_show_loading_error("Falló la carga del mundo. Volvé a intentarlo.")
+	if not _scene_loading:
+		return
+	var progress: Array = [0.0]
+	var load_status := ResourceLoader.load_threaded_get_status(GAMEPLAY_SCENE, progress)
+	if _loading_label != null:
+		var percent := int(round(float(progress[0]) * 100.0)) if not progress.is_empty() else 0
+		_loading_label.text = "PREPARANDO EL MUNDO… " + str(percent) + "%"
+	if load_status == ResourceLoader.THREAD_LOAD_LOADED:
+		var packed_scene := ResourceLoader.load_threaded_get(GAMEPLAY_SCENE) as PackedScene
+		_scene_loading = false
+		if packed_scene == null:
+			_show_loading_error("No se pudo preparar la escena del mundo.")
+			return
+		var change_error := get_tree().change_scene_to_packed(packed_scene)
+		if change_error != OK:
+			_show_loading_error("No se pudo abrir el mundo. Código: " + str(change_error))
+	elif load_status == ResourceLoader.THREAD_LOAD_FAILED or load_status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		_scene_loading = false
+		_show_loading_error("Falló la carga del mundo. Volvé a intentarlo.")
 
 func _build_hotspots() -> void:
 	# Coordenadas normalizadas sobre la imagen original de 1646 x 941.
@@ -102,22 +102,22 @@ func _build_hotspots() -> void:
 	page_content = VBoxContainer.new()
 	page_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page_content.add_theme_constant_override("separation", 12)
-\tscroll.add_child(page_content)
+	scroll.add_child(page_content)
 
-\t_loading_overlay = ColorRect.new()
-\t_loading_overlay.name = "LoadingOverlay"
-\t_loading_overlay.color = Color(0.015, 0.025, 0.02, 0.94)
-\t_loading_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-\t_loading_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-\t_loading_overlay.visible = false
-\tadd_child(_loading_overlay)
-\t_loading_label = Label.new()
-\t_loading_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-\t_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-\t_loading_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-\t_loading_label.add_theme_font_size_override("font_size", 24)
-\t_loading_label.add_theme_color_override("font_color", Color(0.82, 0.96, 0.60))
-\t_loading_overlay.add_child(_loading_label)
+	_loading_overlay = ColorRect.new()
+	_loading_overlay.name = "LoadingOverlay"
+	_loading_overlay.color = Color(0.015, 0.025, 0.02, 0.94)
+	_loading_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_loading_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_loading_overlay.visible = false
+	add_child(_loading_overlay)
+	_loading_label = Label.new()
+	_loading_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_loading_label.add_theme_font_size_override("font_size", 24)
+	_loading_label.add_theme_color_override("font_color", Color(0.82, 0.96, 0.60))
+	_loading_overlay.add_child(_loading_label)
 
 func _add_hotspot(label: String, area: Rect2, callback: Callable) -> void:
 	var button := Button.new()
@@ -192,16 +192,16 @@ func _close_page() -> void:
 	page_layer.visible = false
 
 func _on_update_check_finished(required: bool, message: String) -> void:
-\t_update_required = required
-\tif _play_requested:
-\t\t_play_requested = false
-\t\tif required:
-\t\t\t_loading_overlay.visible = false
-\t\t\t_open_page("ACTUALIZACIÓN REQUERIDA", "Instalá la actualización antes de entrar al mundo.")
-\t\telse:
-\t\t\t_start_game_loading()
-\t\treturn
-\tif required:
+	_update_required = required
+	if _play_requested:
+		_play_requested = false
+		if required:
+			_loading_overlay.visible = false
+			_open_page("ACTUALIZACIÓN REQUERIDA", "Instalá la actualización antes de entrar al mundo.")
+		else:
+			_start_game_loading()
+		return
+	if required:
 		_open_page("ACTUALIZACIÓN OBLIGATORIA", "Se requiere la versión " + UpdateManager.latest_version + ".\n" + UpdateManager.release_notes)
 		if not UpdateManager.package_url.is_empty():
 			_add_page_button("ABRIR ACTUALIZACIÓN", _on_update_pressed)
@@ -209,40 +209,40 @@ func _on_update_check_finished(required: bool, message: String) -> void:
 		_show_status(message)
 
 func _on_play_pressed() -> void:
-\tif _scene_loading or _play_requested:
-\t\treturn
-\tif not UpdateManager.check_complete:
-\t\t_play_requested = true
-\t\t_show_loading("COMPROBANDO ACTUALIZACIONES…")
-\t\treturn
-\tif _update_required:
-\t\t_open_page("ACTUALIZACIÓN REQUERIDA", "Instalá la actualización antes de entrar al mundo.")
-\t\treturn
-\t_start_game_loading()
+	if _scene_loading or _play_requested:
+		return
+	if not UpdateManager.check_complete:
+		_play_requested = true
+		_show_loading("COMPROBANDO ACTUALIZACIONES…")
+		return
+	if _update_required:
+		_open_page("ACTUALIZACIÓN REQUERIDA", "Instalá la actualización antes de entrar al mundo.")
+		return
+	_start_game_loading()
 
 func _start_game_loading() -> void:
-\tif _scene_loading:
-\t\treturn
-\tif UpdateManager.verification_failed_without_cache:
-\t\t_open_page("SIN VERIFICACIÓN", "Conectate a Internet para comprobar la versión antes de iniciar el juego por primera vez.")
-\t\treturn
-\t_show_loading("PREPARANDO EL MUNDO…")
-\tvar request_error := ResourceLoader.load_threaded_request(GAMEPLAY_SCENE, "PackedScene", true)
-\tif request_error != OK:
-\t\t_show_loading_error("No se pudo iniciar la carga del mundo. Código: " + str(request_error))
-\t\treturn
-\t_scene_loading = true
+	if _scene_loading:
+		return
+	if UpdateManager.verification_failed_without_cache:
+		_open_page("SIN VERIFICACIÓN", "Conectate a Internet para comprobar la versión antes de iniciar el juego por primera vez.")
+		return
+	_show_loading("PREPARANDO EL MUNDO…")
+	var request_error := ResourceLoader.load_threaded_request(GAMEPLAY_SCENE, "PackedScene", true)
+	if request_error != OK:
+		_show_loading_error("No se pudo iniciar la carga del mundo. Código: " + str(request_error))
+		return
+	_scene_loading = true
 
 func _show_loading(message: String) -> void:
-\tif _loading_label != null:
-\t\t_loading_label.text = message
-\tif _loading_overlay != null:
-\t\t_loading_overlay.visible = true
+	if _loading_label != null:
+		_loading_label.text = message
+	if _loading_overlay != null:
+		_loading_overlay.visible = true
 
 func _show_loading_error(message: String) -> void:
-\tif _loading_overlay != null:
-\t\t_loading_overlay.visible = false
-\t_open_page("NO SE PUDO INICIAR", message)
+	if _loading_overlay != null:
+		_loading_overlay.visible = false
+	_open_page("NO SE PUDO INICIAR", message)
 
 func _on_multiplayer_pressed() -> void:
 	_open_page("MULTIJUGADOR", "El modo multijugador y sus servidores todavía necesitan integración y pruebas. El modo individual está disponible desde Jugar.")
