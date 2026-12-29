@@ -24,6 +24,7 @@ var autosave_timer := 0.0
 var world_dirty := true
 const AUTOSAVE_INTERVAL := 60.0
 var dungeon_generation_applied := false
+var _snapshot_started := false
 
 const FACES := [
 	[Vector3i(1,0,0), [Vector3(0.5,-0.5,-0.5),Vector3(0.5,0.5,-0.5),Vector3(0.5,0.5,0.5),Vector3(0.5,-0.5,0.5)]],
@@ -53,6 +54,13 @@ func _ready() -> void:
 	if dimension_id == 0:
 		_spawn_village_residents()
 		_spawn_farm_animals()
+
+	if multiplayer.multiplayer_peer != null:
+		if multiplayer.is_server():
+			if not multiplayer.peer_connected.is_connected(_on_network_peer_connected):
+				multiplayer.peer_connected.connect(_on_network_peer_connected)
+		else:
+			rpc_id(1, "request_world_snapshot")
 
 
 
@@ -741,16 +749,83 @@ func get_block(cell: Vector3i) -> int:
 func set_block(cell: Vector3i, kind: int) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
 		return
-	var previous_kind := int(blocks.get(cell, 0))
 	var next_kind := maxi(0, kind)
-	if previous_kind == next_kind:
+	if next_kind > 72:
 		return
-	if next_kind == 0:
+	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+		rpc_id(1, "request_set_block", cell, next_kind)
+		return
+	_apply_block_change(cell, next_kind)
+	if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+		rpc("apply_remote_block", cell, next_kind)
+
+func _apply_block_change(cell: Vector3i, kind: int) -> void:
+	var previous_kind := int(blocks.get(cell, 0))
+	if previous_kind == kind:
+		return
+	if kind == 0:
 		blocks.erase(cell)
 	else:
-		blocks[cell] = next_kind
+		blocks[cell] = kind
 	world_dirty = true
 	_schedule_mesh_rebuild()
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_set_block(cell: Vector3i, kind: int) -> void:
+	if not multiplayer.is_server():
+		return
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 72:
+		return
+	if cell.x < -WORLD_RADIUS - 64 or cell.x > WORLD_RADIUS + 64 or cell.z < -WORLD_RADIUS - 64 or cell.z > WORLD_RADIUS + 64:
+		return
+	_apply_block_change(cell, kind)
+	rpc("apply_remote_block", cell, kind)
+
+@rpc("authority", "call_remote", "reliable")
+func apply_remote_block(cell: Vector3i, kind: int) -> void:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 72:
+		return
+	_apply_block_change(cell, kind)
+
+func _on_network_peer_connected(peer_id: int) -> void:
+	_send_world_snapshot(peer_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_world_snapshot() -> void:
+	if not multiplayer.is_server():
+		return
+	_send_world_snapshot(multiplayer.get_remote_sender_id())
+
+func _send_world_snapshot(peer_id: int) -> void:
+	var entries: Array = []
+	for cell in blocks.keys():
+		entries.append([cell.x, cell.y, cell.z, int(blocks[cell])])
+	const CHUNK_SIZE := 128
+	if entries.is_empty():
+		rpc_id(peer_id, "receive_world_snapshot", [], true)
+		return
+	for start in range(0, entries.size(), CHUNK_SIZE):
+		var chunk: Array = entries.slice(start, mini(start + CHUNK_SIZE, entries.size()))
+		rpc_id(peer_id, "receive_world_snapshot", chunk, start + CHUNK_SIZE >= entries.size())
+
+@rpc("authority", "call_remote", "reliable")
+func receive_world_snapshot(chunk: Array, final_chunk: bool) -> void:
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		return
+	if not _snapshot_started:
+		blocks.clear()
+		_snapshot_started = true
+	for entry in chunk:
+		if entry is Array and entry.size() == 4:
+			var cell := Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))
+			var kind := int(entry[3])
+			if cell.y >= MIN_Y and cell.y <= MAX_Y and kind > 0 and kind <= 72:
+				blocks[cell] = kind
+	if final_chunk:
+		_snapshot_started = false
+		world_dirty = true
+		_rebuild_mesh()
+
 
 func _schedule_mesh_rebuild() -> void:
 	if mesh_rebuild_timer == null or not is_instance_valid(mesh_rebuild_timer):
