@@ -101,7 +101,7 @@ func _build_creature() -> void:
 			pivot.add_child(leg)
 			if boss:
 				pivot.scale = Vector3(1.7, 1.6, 1.7)
-		leg_pivots.append(pivot)
+			leg_pivots.append(pivot)
 	if boss:
 		boss_label = Label3D.new()
 		boss_label.text = boss_name + "  " + str(health) + "/" + str(max_health)
@@ -112,7 +112,7 @@ func _build_creature() -> void:
 		add_child(boss_label)
 		for side in [-1.0, 1.0]:
 			var spike := MeshInstance3D.new()
-			var spike_mesh := ConeMesh.new()
+			var spike_mesh := CylinderMesh.new()
 			spike_mesh.top_radius = 0.0
 			spike_mesh.bottom_radius = 0.16
 			spike_mesh.height = 0.72
