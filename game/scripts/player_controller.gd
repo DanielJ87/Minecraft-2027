@@ -10,9 +10,9 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
 	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
@@ -586,6 +586,17 @@ func break_or_place_block(place: bool) -> void:
 			_update_inventory_hud()
 	else:
 		var mined_kind := int(world_node.call("get_block", cell))
+		if mined_kind == 40:
+			world_node.call("set_block", cell, 0)
+			var treasure := [24, 25, 26, 27, 28, 31, 32, 33]
+			var reward_id: int = treasure[randi() % treasure.size()]
+			var reward_amount := 3 if reward_id <= 28 else 2
+			add_item(reward_id, reward_amount)
+			print("¡Tesoro encontrado: ", BLOCK_NAMES[reward_id], " x", reward_amount, "!")
+			_haptic_feedback(45)
+			mining_target = Vector3i(2147483647, 2147483647, 2147483647)
+			mining_hits = 0
+			return
 		if not PLACEABLE_BLOCKS.has(mined_kind) or mined_kind >= inventory.size():
 			mining_target = Vector3i(2147483647, 2147483647, 2147483647)
 			mining_hits = 0
