@@ -14,6 +14,7 @@ var terrain_mesh: MeshInstance3D
 var water_surface: Node3D
 var terrain_material := StandardMaterial3D.new()
 var cave_noise := FastNoiseLite.new()
+var creature_scene_script: Script
 
 const FACES := [
 	[Vector3i(1,0,0), [Vector3(0.5,-0.5,-0.5),Vector3(0.5,0.5,-0.5),Vector3(0.5,0.5,0.5),Vector3(0.5,-0.5,0.5)]],
@@ -34,6 +35,40 @@ func _ready() -> void:
 	if not load_world():
 		_build_initial_world()
 		_rebuild_mesh()
+	_spawn_creatures()
+
+
+func _spawn_creatures() -> void:
+	var creature_script: Script = load("res://scripts/creature.gd")
+	if creature_script == null:
+		push_warning("No se pudo cargar el sistema de criaturas.")
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20271229
+	var spawned := 0
+	var attempts := 0
+	while spawned < 8 and attempts < 80:
+		attempts += 1
+		var x := rng.randi_range(-WORLD_RADIUS + 4, WORLD_RADIUS - 4)
+		var z := rng.randi_range(-WORLD_RADIUS + 4, WORLD_RADIUS - 4)
+		if Vector2(x, z).length() < 7.0:
+			continue
+		var biome := _biome_at(x, z)
+		var ground_y := _height_at(x, z)
+		if biome == 2 or ground_y < WATER_LEVEL:
+			continue
+		var creature := CharacterBody3D.new()
+		creature.set_script(creature_script)
+		creature.name = "Creature_%02d" % spawned
+		creature.position = Vector3(x, ground_y + 1.05, z)
+		if biome == 1:
+			creature.set("body_color", Color(0.72, 0.57, 0.32))
+			creature.set("move_speed", 1.35)
+		else:
+			creature.set("body_color", Color(0.42, 0.62, 0.30))
+			creature.set("move_speed", 1.1)
+		add_child(creature)
+		spawned += 1
 
 func _biome_at(x: int, z: int) -> int:
 	var climate := sin(float(x) * 0.035) + cos(float(z) * 0.041) + sin(float(x - z) * 0.021) * 0.6
