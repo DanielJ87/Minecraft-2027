@@ -790,15 +790,15 @@ func save_world() -> bool:
 
 func load_world() -> bool:
 	var path := _dimension_save_path()
-	if dimension_id == 0 and not FileAccess.file_exists(path) and FileAccess.file_exists(LEGACY_SAVE_PATH):
+	var backup_path := path + ".bak"
+	if dimension_id == 0 and not FileAccess.file_exists(path) and not FileAccess.file_exists(backup_path) and FileAccess.file_exists(LEGACY_SAVE_PATH):
 		path = LEGACY_SAVE_PATH
-	if not FileAccess.file_exists(path):
-		return false
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return false
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not parsed is Dictionary or not parsed.has("blocks") or not parsed["blocks"] is Array:
+	var parsed: Variant = _read_world_data(path)
+	# Recupera la copia anterior si la app se cerró durante el reemplazo
+	# o si el archivo principal quedó incompleto.
+	if parsed == null and path != LEGACY_SAVE_PATH and FileAccess.file_exists(backup_path):
+		parsed = _read_world_data(backup_path)
+	if parsed == null:
 		return false
 	blocks.clear()
 	for entry in parsed["blocks"]:
@@ -810,3 +810,14 @@ func load_world() -> bool:
 		save_world()
 	_rebuild_mesh()
 	return true
+
+func _read_world_data(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not parsed is Dictionary or not parsed.has("blocks") or not parsed["blocks"] is Array:
+		return null
+	return parsed
