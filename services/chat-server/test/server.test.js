@@ -81,9 +81,9 @@ test("a receiver's block list prevents delivery", async (t) => {
   const url = await setup(t);
   const a = await connect(url, "alice", "room", ["bob"]);
   const b = await connect(url, "bob", "room");
-  a.ws.send(JSON.stringify({ type: "chat_message", text: "No debe llegar" }));
+  b.ws.send(JSON.stringify({ type: "chat_message", text: "No debe llegar" }));
   await new Promise((resolve) => setTimeout(resolve, 120));
-  assert.equal(b.packets.some((packet) => packet.text === "No debe llegar"), false);
+  assert.equal(a.packets.some((packet) => packet.text === "No debe llegar"), false);
   a.ws.close(); b.ws.close();
 });
 
