@@ -307,6 +307,7 @@ func _build_initial_world() -> void:
 			blocks[center + Vector3i(0, 1, 0)] = 40
 			blocks[center + Vector3i(2, 1, 2)] = 29
 	if dimension_id == 0:
+		_build_underground_dungeon()
 		for x in range(-WORLD_RADIUS, WORLD_RADIUS):
 			for z in range(-WORLD_RADIUS, WORLD_RADIUS):
 				var ground_height := _height_at(x, z)
@@ -504,6 +505,10 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.30, 0.94, 0.96)
 	elif kind == 40:
 		base = Color(0.48, 0.25, 0.09)
+	elif kind == 71:
+		base = Color(0.78, 0.12, 0.08)
+	elif kind == 72:
+		base = Color(0.62, 0.48, 0.22)
 	elif kind == 44:
 		base = Color(0.72, 0.78, 0.24)
 	elif kind == 45:
@@ -594,6 +599,58 @@ func _build_dimension_fortress() -> void:
 	blocks[Vector3i(cx, ground + 4, cz)] = pillar_kind
 	for y in range(1, 4):
 		blocks[Vector3i(cx, ground + y, cz - 5)] = 0
+
+
+func _build_underground_dungeon() -> void:
+	if dimension_id != 0:
+		return
+	# Cámara subterránea bajo la fortaleza principal, con acceso por escalera.
+	var cx := 0
+	var cz := -17
+	var floor_y := MIN_Y + 1
+	var surface_y := _height_at(cx + 4, cz)
+	for x in range(-4, 5):
+		for z in range(-4, 5):
+			for y in range(floor_y, floor_y + 5):
+				var edge := x == -4 or x == 4 or z == -4 or z == 4 or y == floor_y or y == floor_y + 4
+				var cell := Vector3i(cx + x, y, cz + z)
+				if edge:
+					blocks[cell] = 3
+				else:
+					blocks.erase(cell)
+	# Entrada oeste cerrada: necesita una llave antigua.
+	blocks[Vector3i(cx - 4, floor_y + 1, cz)] = 72
+	# Trampas en el suelo de la cámara.
+	blocks[Vector3i(cx, floor_y, cz - 2)] = 71
+	blocks[Vector3i(cx + 2, floor_y, cz + 1)] = 71
+	# Cofre con llave garantizada en la cámara principal.
+	blocks[Vector3i(cx, floor_y + 1, cz + 2)] = 40
+	# Cámara secreta detrás de la puerta, con un segundo tesoro.
+	for x in range(-11, -4):
+		for z in range(cz - 3, cz + 4):
+			for y in range(floor_y, floor_y + 5):
+				var edge := x == -11 or x == -5 or z == cz - 3 or z == cz + 3 or y == floor_y or y == floor_y + 4
+				var cell := Vector3i(x, y, z)
+				if edge:
+					blocks[cell] = 3
+				else:
+					blocks.erase(cell)
+	blocks[Vector3i(-9, floor_y + 1, cz)] = 40
+	# Escalera en zigzag simple que conecta la cámara con la superficie.
+	var steps := maxi(1, surface_y - floor_y)
+	for step in range(steps + 1):
+		var sx := cx + 5 + step
+		var sy := floor_y + step
+		blocks[Vector3i(sx, sy, cz)] = 3
+		for clear_y in range(sy + 1, sy + 4):
+			for side_z in range(cz - 1, cz + 2):
+				blocks.erase(Vector3i(sx, clear_y, side_z))
+		for side_z in [cz - 2, cz + 2]:
+			blocks[Vector3i(sx, sy + 1, side_z)] = 3
+	var exit_x := cx + 5 + steps
+	for y in range(surface_y, surface_y + 4):
+		for z in range(cz - 1, cz + 2):
+			blocks.erase(Vector3i(exit_x, y, z))
 
 
 func _build_dimension_portal() -> void:
