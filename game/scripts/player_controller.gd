@@ -12,9 +12,9 @@ class_name VoxelPlayer
 const INVENTORY_PATH := "user://inventory_2027.json"
 const PLAYER_STATE_PATH := "user://player_state_2027.json"
 const PLAYER_AUTOSAVE_INTERVAL := 15.0
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana", "Mineral de plata", "Mineral de rubí", "Mineral de amatista", "Mineral de cobalto", "Basalto", "Piedra cristalina", "Marco dimensional", "Portal dimensional", "Mineral de brasa", "Cristal celeste", "Mineral de lapislázuli", "Mineral de obsidiana", "Mineral de piedra lunar", "Roca del abismo", "Piedra abisal", "Mineral de sombra", "Cristal del vacío", "Corazón de Ceniza", "Núcleo Celeste", "Corazón del Abismo", "Hoja de Brasa", "Lanza Celeste", "Filo del Vacío", "Llave antigua", "Trampa de púas", "Puerta sellada", "Vidrio", "Arenisca", "Madera oscura", "Piedra pulida"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44, 47, 48, 49, 50, 51, 52, 55, 56, 57, 58, 59, 60, 61, 62, 63, 73, 74, 75, 76]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana", "Mineral de plata", "Mineral de rubí", "Mineral de amatista", "Mineral de cobalto", "Basalto", "Piedra cristalina", "Marco dimensional", "Portal dimensional", "Mineral de brasa", "Cristal celeste", "Mineral de lapislázuli", "Mineral de obsidiana", "Mineral de piedra lunar", "Roca del abismo", "Piedra abisal", "Mineral de sombra", "Cristal del vacío", "Corazón de Ceniza", "Núcleo Celeste", "Corazón del Abismo", "Hoja de Brasa", "Lanza Celeste", "Filo del Vacío", "Llave antigua", "Trampa de púas", "Puerta sellada", "Vidrio", "Arenisca", "Madera oscura", "Piedra pulida", "Ladrillo de madera oscura", "Vidrio reforzado", "Piedra tallada"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44, 47, 48, 49, 50, 51, 52, 55, 56, 57, 58, 59, 60, 61, 62, 63, 73, 74, 75, 76, 77, 78, 79]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
 	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
@@ -45,7 +45,10 @@ const RECIPES := [
 	{"name": "4 bloques de vidrio", "needs": {6: 4, 24: 1}, "output": 73, "amount": 4, "station": "furnace"},
 	{"name": "4 bloques de arenisca", "needs": {6: 4}, "output": 74, "amount": 4},
 	{"name": "4 tablones de madera oscura", "needs": {4: 2}, "output": 75, "amount": 4},
-	{"name": "4 bloques de piedra pulida", "needs": {3: 4}, "output": 76, "amount": 4}
+	{"name": "4 bloques de piedra pulida", "needs": {3: 4}, "output": 76, "amount": 4},
+	{"name": "4 ladrillos de madera oscura", "needs": {75: 4}, "output": 77, "amount": 4},
+	{"name": "4 bloques de vidrio reforzado", "needs": {73: 4, 32: 1}, "output": 78, "amount": 4, "station": "furnace"},
+	{"name": "4 bloques de piedra tallada", "needs": {76: 4}, "output": 79, "amount": 4}
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
