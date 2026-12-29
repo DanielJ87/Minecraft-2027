@@ -1,13 +1,15 @@
 extends Node
 
 ## Ciclo ambiental ligero para el mundo principal y dimensiones.
-## Un día completo dura 15 minutos reales y no requiere efectos costosos.
+## Un día completo dura 15 minutos reales; la iluminación se actualiza 6 veces por segundo.
 
 const DAY_LENGTH_SECONDS := 900.0
 const SAVE_PATH := "user://world_clock.cfg"
+const LIGHT_UPDATE_INTERVAL := 0.16
 
 var time_of_day := 0.28
 var save_timer := 0.0
+var light_update_timer := 0.0
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
 var sky_material: ProceduralSkyMaterial
@@ -26,7 +28,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	time_of_day = fposmod(time_of_day + delta / DAY_LENGTH_SECONDS, 1.0)
-	_apply_lighting()
+	light_update_timer += delta
+	if light_update_timer >= LIGHT_UPDATE_INTERVAL:
+		light_update_timer = 0.0
+		_apply_lighting()
 	save_timer += delta
 	if save_timer >= 60.0:
 		save_timer = 0.0
@@ -35,18 +40,22 @@ func _process(delta: float) -> void:
 func _apply_lighting() -> void:
 	var sun_height := sin(time_of_day * TAU)
 	var daylight := clampf((sun_height + 0.16) / 0.72, 0.0, 1.0)
-	var warmth := clampf(1.0 - absf(time_of_day - 0.25) * 4.0, 0.0, 1.0)
+	var sunrise_distance := minf(absf(time_of_day - 0.25), absf(time_of_day - 0.75))
+	var twilight := clampf(1.0 - sunrise_distance / 0.10, 0.0, 1.0)
+	var daylight_color := Color(1.0, 0.96, 0.86).lerp(Color(1.0, 1.0, 1.0), daylight)
+	var sunset_color := Color(1.0, 0.48, 0.22)
 	if sun != null:
 		sun.rotation = Vector3(deg_to_rad(-sun_height * 65.0), time_of_day * TAU, 0.0)
-		sun.light_energy = lerpf(0.06, 1.15, daylight)
-		sun.light_color = Color(1.0, lerpf(0.62, 0.96, daylight), lerpf(0.42, 0.88, daylight))
+		sun.light_energy = lerpf(0.035, 1.15, daylight)
+		sun.light_color = daylight_color.lerp(sunset_color, twilight * 0.72)
 	if world_environment != null and world_environment.environment != null:
-		world_environment.environment.ambient_light_energy = lerpf(0.18, 0.82, daylight)
+		world_environment.environment.ambient_light_energy = lerpf(0.12, 0.82, daylight)
 	if sky_material != null:
-		sky_material.sky_top_color = Color(0.012, 0.018, 0.055).lerp(Color(0.16, 0.38, 0.68), daylight)
-		sky_material.sky_horizon_color = Color(0.025, 0.035, 0.09).lerp(Color(0.62, 0.78, 0.91), daylight)
-		sky_material.ground_bottom_color = Color(0.008, 0.012, 0.025).lerp(Color(0.16, 0.20, 0.12), daylight)
-		sky_material.ground_horizon_color = Color(0.018, 0.025, 0.045).lerp(Color(0.42, 0.48, 0.34), daylight)
+		sky_material.sky_top_color = Color(0.008, 0.012, 0.035).lerp(Color(0.16, 0.38, 0.68), daylight)
+		sky_material.sky_horizon_color = Color(0.018, 0.024, 0.065).lerp(Color(0.62, 0.78, 0.91), daylight)
+		sky_material.ground_bottom_color = Color(0.004, 0.006, 0.014).lerp(Color(0.16, 0.20, 0.12), daylight)
+		sky_material.ground_horizon_color = Color(0.012, 0.018, 0.035).lerp(Color(0.42, 0.48, 0.34), daylight)
+		sky_material.sky_horizon_color = sky_material.sky_horizon_color.lerp(sunset_color, twilight * 0.38)
 	if is_instance_valid(clock_label):
 		clock_label.text = _format_time()
 
@@ -85,3 +94,6 @@ func _save_clock() -> void:
 	var error := config.save(SAVE_PATH)
 	if error != OK:
 		push_warning("No se pudo guardar el reloj del mundo: %s" % error_string(error))
+
+func _exit_tree() -> void:
+	_save_clock()
