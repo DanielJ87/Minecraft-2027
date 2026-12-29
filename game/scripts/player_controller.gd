@@ -83,7 +83,7 @@ func break_or_place_block(place: bool) -> void:
 		point -= normal * 0.05
 	var cell := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
 	if place:
-		if global_position.distance_to(Vector3(cell) + Vector3.ONE * 0.5) > reach:
+		if global_position.distance_to(Vector3(cell) + Vector3.ONE * 0.5) <= reach:
 			world_node.call("set_block", cell, 1)
 	else:
 		world_node.call("set_block", cell, 0)
