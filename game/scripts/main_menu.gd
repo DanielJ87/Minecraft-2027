@@ -14,7 +14,7 @@ func _on_play_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/gameplay.tscn")
 
 func _on_multiplayer_pressed() -> void:
-	status_label.text = "MODO MULTIJUGADOR: servidores en desarrollo"
+	status_label.text = "MULTIJUGADOR: chat de texto y voz en desarrollo"
 
 func _on_options_pressed() -> void:
 	status_label.text = "OPCIONES: configuración disponible próximamente"
