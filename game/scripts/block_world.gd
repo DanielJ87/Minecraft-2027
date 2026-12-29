@@ -413,6 +413,14 @@ func _build_village(cx: int, cz: int, ground_y: int) -> void:
 		for y in range(1, 4):
 			blocks[Vector3i(cx + side, ground_y + y, cz - 8)] = 4
 		blocks[Vector3i(cx + side, ground_y + 4, cz - 8)] = 5
+	# Faroles decorativos de vidrio junto al camino principal.
+	# Se mantienen fuera de las viviendas, la granja y el paso central.
+	for lamp_z in [2, 7]:
+		for side in [-3, 3]:
+			blocks[Vector3i(cx + side, ground_y + 1, cz + lamp_z)] = 10
+			for lamp_y in range(2, 4):
+				blocks[Vector3i(cx + side, ground_y + lamp_y, cz + lamp_z)] = 4
+			blocks[Vector3i(cx + side, ground_y + 4, cz + lamp_z)] = 73
 
 func _build_village_house(origin: Vector3i) -> void:
 	for x in range(5):
