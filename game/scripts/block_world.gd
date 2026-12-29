@@ -15,6 +15,7 @@ var water_surface: Node3D
 var terrain_material := StandardMaterial3D.new()
 var cave_noise := FastNoiseLite.new()
 var creature_scene_script: Script
+var village_centers: Array[Vector3i] = []
 
 const FACES := [
 	[Vector3i(1,0,0), [Vector3(0.5,-0.5,-0.5),Vector3(0.5,0.5,-0.5),Vector3(0.5,0.5,0.5),Vector3(0.5,-0.5,0.5)]],
@@ -37,6 +38,7 @@ func _ready() -> void:
 		_rebuild_mesh()
 	_spawn_creatures()
 	_spawn_hostile_creatures()
+	_spawn_village_residents()
 
 
 func _spawn_creatures() -> void:
@@ -181,6 +183,85 @@ func _build_initial_world() -> void:
 					var water_cell := Vector3i(x, y, z)
 					if not blocks.has(water_cell):
 						blocks[water_cell] = WATER_KIND
+	_build_villages()
+
+
+func _build_villages() -> void:
+	village_centers.clear()
+	var targets := [Vector2i(-14, -12), Vector2i(14, 12)]
+	for target in targets:
+		var best := Vector2i.ZERO
+		var best_distance := 999999.0
+		for dx in range(-6, 7):
+			for dz in range(-6, 7):
+				var candidate := Vector2i(target.x + dx, target.y + dz)
+				if _biome_at(candidate.x, candidate.y) != 0:
+					continue
+				var ground := _height_at(candidate.x, candidate.y)
+				if ground < WATER_LEVEL + 1:
+					continue
+				var distance := Vector2(candidate - target).length_squared()
+				if distance < best_distance:
+					best = candidate
+					best_distance = distance
+		if best_distance < 999999.0:
+			_build_village(best.x, best.y, _height_at(best.x, best.y))
+			village_centers.append(Vector3i(best.x, _height_at(best.x, best.y), best.y))
+
+func _build_village(cx: int, cz: int, ground_y: int) -> void:
+	# Camino central de piedra y tierra que conecta las casas.
+	for z in range(-9, 11):
+		for x in range(-1, 2):
+			var path_cell := Vector3i(cx + x, ground_y, cz + z)
+			blocks[path_cell] = 10 if abs(x) == 1 else 2
+	# Tres viviendas pequeñas de madera con entrada, ventanas y techo.
+	_build_village_house(Vector3i(cx - 7, ground_y, cz - 5))
+	_build_village_house(Vector3i(cx + 3, ground_y, cz - 5))
+	_build_village_house(Vector3i(cx - 2, ground_y, cz + 5))
+	# Plaza y puesto de trabajo comunitario.
+	for x in range(-2, 3):
+		for z in range(-1, 2):
+			blocks[Vector3i(cx + x, ground_y, cz + z)] = 10
+	blocks[Vector3i(cx, ground_y + 1, cz)] = 12
+	blocks[Vector3i(cx - 1, ground_y + 1, cz)] = 29
+	# Postes de madera que marcan la entrada a la aldea.
+	for side in [-2, 2]:
+		for y in range(1, 4):
+			blocks[Vector3i(cx + side, ground_y + y, cz - 8)] = 4
+		blocks[Vector3i(cx + side, ground_y + 4, cz - 8)] = 5
+
+func _build_village_house(origin: Vector3i) -> void:
+	for x in range(5):
+		for z in range(5):
+			blocks[origin + Vector3i(x, 0, z)] = 9
+			for y in range(1, 4):
+				var perimeter := x == 0 or x == 4 or z == 0 or z == 4
+				if not perimeter:
+					continue
+				# Puerta frontal y dos ventanas abiertas.
+				var doorway := z == 0 and x == 2 and y <= 2
+				var window := y == 2 and ((x == 0 or x == 4) and z == 2)
+				if doorway or window:
+					continue
+				blocks[origin + Vector3i(x, y, z)] = 4 if y == 1 else 9
+			blocks[origin + Vector3i(x, 4, z)] = 9
+	blocks[origin + Vector3i(2, 1, 2)] = 12
+
+func _spawn_village_residents() -> void:
+	var resident_script: Script = load("res://scripts/village_resident.gd")
+	if resident_script == null:
+		push_warning("No se pudo cargar el sistema de habitantes.")
+		return
+	var resident_number := 0
+	for center in village_centers:
+		for offset in [Vector3(-1.5, 1.0, 1.5), Vector3(1.5, 1.0, 1.5)]:
+			var resident := CharacterBody3D.new()
+			resident.set_script(resident_script)
+			resident.name = "VillageResident_%02d" % resident_number
+			resident.position = Vector3(center.x, center.y + 1.0, center.z) + offset
+			resident.set("home_position", resident.position)
+			add_child(resident)
+			resident_number += 1
 
 func _tree_roll(x: int, z: int) -> float:
 	return abs(sin(float(x * 127 + z * 311) * 0.173) * cos(float(x * 53 - z * 97) * 0.119))
