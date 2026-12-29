@@ -21,6 +21,7 @@ const RECIPES := [
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+const WATER_KIND := 8
 var world_node: Node3D
 var touch_look_id := -1
 var last_touch_position := Vector2.ZERO
@@ -460,11 +461,26 @@ func _rotate_view(delta: Vector2) -> void:
 	head.rotate_x(-delta.y * mouse_sensitivity)
 	head.rotation.x = clampf(head.rotation.x, deg_to_rad(-85), deg_to_rad(85))
 
+func _is_in_water() -> bool:
+	if world_node == null:
+		return false
+	var feet := Vector3i(roundi(global_position.x), roundi(global_position.y + 0.35), roundi(global_position.z))
+	var torso := Vector3i(roundi(global_position.x), roundi(global_position.y + 1.05), roundi(global_position.z))
+	return int(world_node.call("get_block", feet)) == WATER_KIND or int(world_node.call("get_block", torso)) == WATER_KIND
+
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	elif Input.is_action_just_pressed("jump") or mobile_jump:
-		velocity.y = jump_velocity
+	var in_water := _is_in_water()
+	var jump_pressed := Input.is_action_just_pressed("jump") or mobile_jump
+	if in_water:
+		velocity.y -= gravity * 0.18 * delta
+		velocity.y = move_toward(velocity.y, 0.0, 1.6 * delta)
+		if jump_pressed:
+			velocity.y = jump_velocity * 0.68
+	else:
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		elif jump_pressed:
+			velocity.y = jump_velocity
 	mobile_jump = false
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -481,12 +497,13 @@ func _physics_process(delta: float) -> void:
 			_rotate_view(right_stick * 12.0)
 		_poll_gamepad(joy_id)
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var movement_speed := walk_speed * (0.62 if in_water else 1.0)
 	if direction:
-		velocity.x = direction.x * walk_speed
-		velocity.z = direction.z * walk_speed
+		velocity.x = direction.x * movement_speed
+		velocity.z = direction.z * movement_speed
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 7.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 7.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, movement_speed * 7.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, movement_speed * 7.0 * delta)
 	move_and_slide()
 
 func break_or_place_block(place: bool) -> void:
