@@ -1,0 +1,32 @@
+name: Validar proyecto Godot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'game/**'
+      - '.github/workflows/godot-check.yml'
+  pull_request:
+    paths:
+      - 'game/**'
+      - '.github/workflows/godot-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Instalar Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+      - name: Importar recursos y analizar proyecto
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path game --quit
+      - name: Comprobar inicio del menú
+        run: timeout 30s ./Godot_v4.3-stable_linux.x86_64 --headless --path game --quit-after 5
