@@ -123,6 +123,12 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.82, 0.73, 0.48)
 	elif kind == 7:
 		base = Color(0.88, 0.93, 1.0)
+	elif kind == 9:
+		base = Color(0.68, 0.46, 0.25)
+	elif kind == 10:
+		base = Color(0.55, 0.56, 0.59)
+	elif kind == 12:
+		base = Color(0.56, 0.34, 0.18)
 	if face_index == 2:
 		return base
 	if face_index == 3:
