@@ -305,7 +305,7 @@ func _build_initial_world() -> void:
 	# Ruinas subterráneas poco frecuentes con cámaras y cofres antiguos.
 	for rx in range(-WORLD_RADIUS + 7, WORLD_RADIUS - 7, 15):
 		for rz in range(-WORLD_RADIUS + 7, WORLD_RADIUS - 7, 15):
-			var ruin_roll := abs(sin(float(rx * 37 + rz * 91) * 0.071))
+			var ruin_roll: float = abs(sin(float(rx * 37 + rz * 91) * 0.071))
 			if ruin_roll < 0.72:
 				continue
 			var floor_y := MIN_Y + 3 + int(abs(cos(float(rx * 13 - rz * 19) * 0.11)) * 3.0)
