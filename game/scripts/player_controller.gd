@@ -121,12 +121,9 @@ func _exit_tree() -> void:
 		world_node.call("save_world")
 
 func _load_player_state() -> void:
-	if not FileAccess.file_exists(PLAYER_STATE_PATH):
-		return
-	var file := FileAccess.open(PLAYER_STATE_PATH, FileAccess.READ)
-	if file == null:
-		return
-	var data: Variant = JSON.parse_string(file.get_as_text())
+	var data: Variant = _read_player_state_file(PLAYER_STATE_PATH)
+	if data == null:
+		data = _read_player_state_file(PLAYER_STATE_PATH + ".bak")
 	if not data is Dictionary or int(data.get("version", 0)) != 1:
 		return
 	var saved_dimension := clampi(int(data.get("dimension", 0)), 0, 3)
@@ -146,6 +143,17 @@ func _load_player_state() -> void:
 	health = clampi(int(data.get("health", MAX_HEALTH)), 1, MAX_HEALTH)
 	velocity = Vector3.ZERO
 	_update_health_hud()
+
+func _read_player_state_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not parsed is Dictionary or int(parsed.get("version", 0)) != 1:
+		return null
+	return parsed
 
 func _save_player_state() -> void:
 	var dimension := 0
