@@ -12,9 +12,9 @@ class_name VoxelPlayer
 const INVENTORY_PATH := "user://inventory_2027.json"
 const PLAYER_STATE_PATH := "user://player_state_2027.json"
 const PLAYER_AUTOSAVE_INTERVAL := 15.0
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana", "Mineral de plata", "Mineral de rubí", "Mineral de amatista", "Mineral de cobalto", "Basalto", "Piedra cristalina", "Marco dimensional", "Portal dimensional", "Mineral de brasa", "Cristal celeste", "Mineral de lapislázuli", "Mineral de obsidiana", "Mineral de piedra lunar", "Roca del abismo", "Piedra abisal", "Mineral de sombra", "Cristal del vacío", "Corazón de Ceniza", "Núcleo Celeste", "Corazón del Abismo", "Hoja de Brasa", "Lanza Celeste", "Filo del Vacío", "Llave antigua", "Trampa de púas", "Puerta sellada", "Vidrio", "Arenisca", "Madera oscura", "Piedra pulida", "Ladrillo de madera oscura", "Vidrio reforzado", "Piedra tallada", "Escalera de madera", "Escalera de piedra", "Escalera de madera oscura"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44, 47, 48, 49, 50, 51, 52, 55, 56, 57, 58, 59, 60, 61, 62, 63, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana", "Mineral de plata", "Mineral de rubí", "Mineral de amatista", "Mineral de cobalto", "Basalto", "Piedra cristalina", "Marco dimensional", "Portal dimensional", "Mineral de brasa", "Cristal celeste", "Mineral de lapislázuli", "Mineral de obsidiana", "Mineral de piedra lunar", "Roca del abismo", "Piedra abisal", "Mineral de sombra", "Cristal del vacío", "Corazón de Ceniza", "Núcleo Celeste", "Corazón del Abismo", "Hoja de Brasa", "Lanza Celeste", "Filo del Vacío", "Llave antigua", "Trampa de púas", "Puerta sellada", "Vidrio", "Arenisca", "Madera oscura", "Piedra pulida", "Ladrillo de madera oscura", "Vidrio reforzado", "Piedra tallada", "Escalera de madera", "Escalera de piedra", "Escalera de madera oscura", "Puerta de madera", "Puerta abierta"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44, 47, 48, 49, 50, 51, 52, 55, 56, 57, 58, 59, 60, 61, 62, 63, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
 	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
@@ -51,7 +51,8 @@ const RECIPES := [
 	{"name": "4 bloques de piedra tallada", "needs": {76: 4}, "output": 79, "amount": 4},
 	{"name": "4 escaleras de madera", "needs": {9: 6}, "output": 80, "amount": 4},
 	{"name": "4 escaleras de piedra", "needs": {3: 6}, "output": 81, "amount": 4},
-	{"name": "4 escaleras de madera oscura", "needs": {75: 6}, "output": 82, "amount": 4}
+	{"name": "4 escaleras de madera oscura", "needs": {75: 6}, "output": 82, "amount": 4},
+	{"name": "Puerta de madera", "needs": {9: 6, 11: 2}, "output": 83, "amount": 1}
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -1073,6 +1074,11 @@ func break_or_place_block(place: bool) -> void:
 		_update_inventory_hud()
 	else:
 		var mined_kind := int(world_node.call("get_block", cell))
+		if mined_kind == 83 or mined_kind == 84:
+			_toggle_door(cell)
+			mining_target = Vector3i(2147483647, 2147483647, 2147483647)
+			mining_hits = 0
+			return
 		if mined_kind == 72:
 			_unlock_secret_door(cell)
 			mining_target = Vector3i(2147483647, 2147483647, 2147483647)
@@ -1187,7 +1193,42 @@ func _save_chest_storage() -> void:
 	if FileAccess.file_exists(backup_path):
 		DirAccess.remove_absolute(backup_absolute)
 
+func _toggle_door_at_ray() -> bool:
+	if world_node == null:
+		return false
+	var from := camera.global_position
+	var to := from + -camera.global_transform.basis.z * reach
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [get_rid()]
+	query.collision_mask = 1
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var point: Vector3 = hit.position - hit.normal * 0.05
+	var cell := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
+	var kind := int(world_node.call("get_block", cell))
+	if kind != 83 and kind != 84:
+		return false
+	if global_position.distance_to(Vector3(cell)) > reach + 0.5:
+		return false
+	_toggle_door(cell)
+	return true
+
+func _toggle_door(cell: Vector3i) -> void:
+	if world_node == null:
+		return
+	var kind := int(world_node.call("get_block", cell))
+	if kind == 83:
+		world_node.call("set_block", cell, 84)
+		print("Puerta abierta.")
+	elif kind == 84:
+		world_node.call("set_block", cell, 83)
+		print("Puerta cerrada.")
+	_haptic_feedback(25)
+
 func interact_with_chest() -> void:
+	if _toggle_door_at_ray():
+		return
 	if world_node == null:
 		return
 	var from := camera.global_position
