@@ -73,7 +73,7 @@ func _spawn_farm_animals() -> void:
 			animal.set_script(animal_script)
 			animal.name = "FarmAnimal_%02d" % animal_number
 			animal.set("species", species)
-			animal.position = Vector3(center.x + 5.0 + species * 1.2, center.y + 1.0, center.z + 2.0)
+			animal.position = Vector3(center.x + 6.0 + species * 1.3, center.y + 1.0, center.z + 8.0)
 			animal.set("home_position", animal.position)
 			add_child(animal)
 			animal_number += 1
@@ -268,6 +268,13 @@ func _build_village(cx: int, cz: int, ground_y: int) -> void:
 			blocks[Vector3i(cx + x, ground_y, cz + z)] = 10
 	blocks[Vector3i(cx, ground_y + 1, cz)] = 12
 	blocks[Vector3i(cx - 1, ground_y + 1, cz)] = 29
+	# Corral de madera para los animales de granja.
+	for x in range(5, 11):
+		for z in [6, 11]:
+			blocks[Vector3i(cx + x, ground_y + 1, cz + z)] = 4
+	for z in range(7, 11):
+		for x in [5, 10]:
+			blocks[Vector3i(cx + x, ground_y + 1, cz + z)] = 4
 	# Postes de madera que marcan la entrada a la aldea.
 	for side in [-2, 2]:
 		for y in range(1, 4):
