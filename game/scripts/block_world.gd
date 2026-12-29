@@ -19,6 +19,7 @@ var cave_noise := FastNoiseLite.new()
 var creature_scene_script: Script
 var village_centers: Array[Vector3i] = []
 var crop_growth_timer := 0.0
+var dungeon_generation_applied := false
 
 const FACES := [
 	[Vector3i(1,0,0), [Vector3(0.5,-0.5,-0.5),Vector3(0.5,0.5,-0.5),Vector3(0.5,0.5,0.5),Vector3(0.5,-0.5,0.5)]],
@@ -604,6 +605,7 @@ func _build_dimension_fortress() -> void:
 func _build_underground_dungeon() -> void:
 	if dimension_id != 0:
 		return
+	dungeon_generation_applied = true
 	# Cámara subterránea bajo la fortaleza principal, con acceso por escalera.
 	var cx := 0
 	var cz := -17
@@ -733,7 +735,7 @@ func save_world() -> bool:
 	var file := FileAccess.open(_dimension_save_path(), FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify({"version": 1, "blocks": entries}))
+	file.store_string(JSON.stringify({"version": 2, "blocks": entries, "dungeon_generated": dungeon_generation_applied or dimension_id == 0}))
 	return true
 
 func load_world() -> bool:
@@ -752,5 +754,9 @@ func load_world() -> bool:
 	for entry in parsed["blocks"]:
 		if entry is Array and entry.size() == 4:
 			blocks[Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))] = int(entry[3])
+	if dimension_id == 0 and not bool(parsed.get("dungeon_generated", false)):
+		_build_underground_dungeon()
+		dungeon_generation_applied = true
+		save_world()
 	_rebuild_mesh()
 	return true
