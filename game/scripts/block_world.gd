@@ -19,6 +19,7 @@ var mesh_rebuild_timer: Timer
 var terrain_material := StandardMaterial3D.new()
 var glass_material := StandardMaterial3D.new()
 var glass_mesh_instance: MeshInstance3D
+var open_door_mesh_instance: MeshInstance3D
 var cave_noise := FastNoiseLite.new()
 var creature_scene_script: Script
 var village_centers: Array[Vector3i] = []
@@ -472,6 +473,10 @@ func _create_terrain_nodes() -> void:
 	glass_mesh_instance.name = "GlassBlocksMesh"
 	glass_mesh_instance.material_override = glass_material
 	terrain_body.add_child(glass_mesh_instance)
+	open_door_mesh_instance = MeshInstance3D.new()
+	open_door_mesh_instance.name = "OpenDoorsVisualOnly"
+	open_door_mesh_instance.material_override = terrain_material
+	terrain_body.add_child(open_door_mesh_instance)
 	water_surface = Node3D.new()
 	water_surface.name = "WaterSurface"
 	water_surface.set_script(load("res://scripts/water_surface.gd"))
@@ -626,6 +631,10 @@ func _rebuild_mesh() -> void:
 	var glass_normals := PackedVector3Array()
 	var glass_colors := PackedColorArray()
 	var glass_indices := PackedInt32Array()
+	var open_door_vertices := PackedVector3Array()
+	var open_door_normals := PackedVector3Array()
+	var open_door_colors := PackedColorArray()
+	var open_door_indices := PackedInt32Array()
 	for cell in blocks:
 		var kind: int = blocks[cell]
 		if kind == WATER_KIND:
@@ -634,8 +643,11 @@ func _rebuild_mesh() -> void:
 		if kind >= 80 and kind <= 82:
 			_append_stair_geometry(Vector3(cell), kind, orientation, vertices, normals, colors, indices)
 			continue
-		if kind == 83 or kind == 84:
+		if kind == 83:
 			_append_door_geometry(Vector3(cell), kind, orientation, vertices, normals, colors, indices)
+			continue
+		if kind == 84:
+			_append_door_geometry(Vector3(cell), kind, orientation, open_door_vertices, open_door_normals, open_door_colors, open_door_indices)
 			continue
 		var is_glass := kind == 73 or kind == 78
 		for face_index in range(FACES.size()):
@@ -674,6 +686,16 @@ func _rebuild_mesh() -> void:
 	if glass_vertices.size() > 0:
 		glass_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, glass_arrays)
 	glass_mesh_instance.mesh = glass_mesh
+	var open_door_arrays := []
+	open_door_arrays.resize(Mesh.ARRAY_MAX)
+	open_door_arrays[Mesh.ARRAY_VERTEX] = open_door_vertices
+	open_door_arrays[Mesh.ARRAY_NORMAL] = open_door_normals
+	open_door_arrays[Mesh.ARRAY_COLOR] = open_door_colors
+	open_door_arrays[Mesh.ARRAY_INDEX] = open_door_indices
+	var open_door_mesh := ArrayMesh.new()
+	if open_door_vertices.size() > 0:
+		open_door_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, open_door_arrays)
+	open_door_mesh_instance.mesh = open_door_mesh
 	if water_surface != null:
 		water_surface.call("rebuild", blocks, WATER_KIND)
 	for child in terrain_body.get_children():
