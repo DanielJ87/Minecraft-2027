@@ -440,10 +440,12 @@ func _create_mobile_hud() -> void:
 	recipe_buttons.position = Vector2(0, -76)
 	recipe_buttons.size = Vector2(420, 42)
 	layer.add_child(recipe_buttons)
-	_add_action_button(recipe_buttons, "COMERCIAR", Vector2(0, 0), Vector2(104, 40), "trade")
-	_add_action_button(recipe_buttons, "RECETA", Vector2(110, 0), Vector2(92, 40), "recipe")
-	_add_action_button(recipe_buttons, "FABRICAR", Vector2(210, 0), Vector2(100, 40), "craft")
-	_add_action_button(recipe_buttons, "PORTAL", Vector2(314, 0), Vector2(100, 40), "portal")
+	recipe_buttons.size = Vector2(410, 42)
+	_add_action_button(recipe_buttons, "COMERCIO", Vector2(0, 0), Vector2(78, 40), "trade")
+	_add_action_button(recipe_buttons, "RECETA", Vector2(82, 0), Vector2(70, 40), "recipe")
+	_add_action_button(recipe_buttons, "FABRICAR", Vector2(156, 0), Vector2(78, 40), "craft")
+	_add_action_button(recipe_buttons, "PORTAL", Vector2(238, 0), Vector2(74, 40), "portal")
+	_add_action_button(recipe_buttons, "ABRIR", Vector2(316, 0), Vector2(74, 40), "interact")
 	_update_recipe_hud()
 
 	_create_virtual_joystick(layer)
@@ -468,15 +470,14 @@ func _create_mobile_hud() -> void:
 	actions.position = Vector2(-206, -225)
 	actions.size = Vector2(190, 205)
 	layer.add_child(actions)
-	_add_action_button(actions, "TIPO", Vector2(0, 0), Vector2(54, 48), "cycle")
-	_add_action_button(actions, "GUARDAR", Vector2(57, 0), Vector2(54, 48), "save")
+	_add_action_button(actions, "TIPO", Vector2(0, 0), Vector2(52, 48), "cycle")
+	_add_action_button(actions, "GUARDAR", Vector2(56, 0), Vector2(54, 48), "save")
 	_add_action_button(actions, "SALTAR", Vector2(114, 0), Vector2(76, 54), "jump")
 	_add_action_button(actions, "ROMPER", Vector2(0, 72), Vector2(88, 54), "break")
-	_add_action_button(actions, "PONER", Vector2(98, 72), Vector2(88, 54), "place")
-	_add_action_button(actions, "ATACAR", Vector2(48, 140), Vector2(96, 54), "attack")
-	_add_action_button(actions, "COMER", Vector2(-4, 140), Vector2(48, 54), "eat")
-	_add_action_button(actions, "EQUIPAR", Vector2(-4, 78), Vector2(88, 54), "armor")
-	_add_action_button(recipe_buttons, "ABRIR", Vector2(316, 0), Vector2(92, 40), "interact")
+	_add_action_button(actions, "PONER", Vector2(96, 72), Vector2(88, 54), "place")
+	_add_action_button(actions, "COMER", Vector2(0, 140), Vector2(52, 54), "eat")
+	_add_action_button(actions, "ATACAR", Vector2(56, 140), Vector2(78, 54), "attack")
+	_add_action_button(actions, "EQUIPAR", Vector2(138, 140), Vector2(52, 54), "armor")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
@@ -500,6 +501,7 @@ func _add_action_button(parent: Control, label_text: String, pos: Vector2, butto
 	button.focus_mode = Control.FOCUS_NONE
 	button.modulate = Color(1, 1, 1, controls_opacity)
 	button.add_to_group("mobile_control_buttons")
+	button.add_to_group("mobile_action_buttons")
 	parent.add_child(button)
 	button.gui_input.connect(func(event: InputEvent): _handle_button_layout_input(button, action, event))
 	button.pressed.connect(func(): _run_mobile_action(action))
@@ -569,8 +571,18 @@ func _open_controls_settings() -> void:
 		edit_toggle.button_pressed = edit_controls_mode
 		panel.add_child(edit_toggle)
 		edit_toggle.toggled.connect(_set_edit_controls_mode)
+		var sensitivity_text := Label.new()
+		sensitivity_text.text = "Sensibilidad de cámara"
+		panel.add_child(sensitivity_text)
+		var sensitivity_slider := HSlider.new()
+		sensitivity_slider.min_value = 0.001
+		sensitivity_slider.max_value = 0.006
+		sensitivity_slider.step = 0.00025
+		sensitivity_slider.value = mouse_sensitivity
+		panel.add_child(sensitivity_slider)
+		sensitivity_slider.value_changed.connect(_set_camera_sensitivity)
 		var opacity_text := Label.new()
-		opacity_text.text = "Transparencia"
+		opacity_text.text = "Transparencia de botones"
 		panel.add_child(opacity_text)
 		var x_text := Label.new()
 		x_text.text = "Posición horizontal del joystick"
@@ -623,6 +635,10 @@ func _set_joystick_y(value: float) -> void:
 		joystick_base.position.y = -190.0 + value
 	_save_controls_config()
 
+func _set_camera_sensitivity(value: float) -> void:
+	mouse_sensitivity = clampf(value, 0.001, 0.006)
+	_save_controls_config()
+
 func _set_controls_opacity(value: float) -> void:
 	controls_opacity = value
 	for control in get_tree().get_nodes_in_group("mobile_control_buttons"):
@@ -635,6 +651,7 @@ func _save_controls_config() -> void:
 	config.set_value("controls", "opacity", controls_opacity)
 	config.set_value("controls", "joystick_x", joystick_offset.x)
 	config.set_value("controls", "joystick_y", joystick_offset.y)
+	config.set_value("controls", "camera_sensitivity", mouse_sensitivity)
 	config.set_value("controls", "button_layouts", button_layouts)
 	config.save(CONTROLS_CONFIG)
 
@@ -644,6 +661,7 @@ func _load_controls_config() -> void:
 		joystick_scale = clampf(float(config.get_value("controls", "joystick_scale", 1.0)), 0.75, 1.4)
 		controls_opacity = clampf(float(config.get_value("controls", "opacity", 0.88)), 0.3, 1.0)
 		joystick_offset = Vector2(float(config.get_value("controls", "joystick_x", 0.0)), float(config.get_value("controls", "joystick_y", 0.0)))
+		mouse_sensitivity = clampf(float(config.get_value("controls", "camera_sensitivity", mouse_sensitivity)), 0.001, 0.006)
 		var saved_layouts: Variant = config.get_value("controls", "button_layouts", {})
 		if saved_layouts is Dictionary:
 			button_layouts = saved_layouts
@@ -998,7 +1016,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed and joystick_base != null and joystick_base.get_global_rect().grow(24).has_point(event.position) and joystick_touch_id == -1:
 			joystick_touch_id = event.index
 			_update_virtual_joystick(event.position)
-		elif event.pressed and touch_look_id == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
+		elif event.pressed and touch_look_id == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and not _is_touch_over_action_button(event.position):
 			touch_look_id = event.index
 			last_touch_position = event.position
 		elif not event.pressed:
@@ -1016,6 +1034,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			var drag_delta: Vector2 = drag_event.position - last_touch_position
 			last_touch_position = event.position
 			_rotate_view(drag_delta)
+func _is_touch_over_action_button(position: Vector2) -> bool:
+	for control in get_tree().get_nodes_in_group("mobile_action_buttons"):
+		if is_instance_valid(control) and control is Control and control.is_visible_in_tree() and control.get_global_rect().has_point(position):
+			return true
+	return false
+
 func _rotate_view(delta: Vector2) -> void:
 	rotate_y(-delta.x * mouse_sensitivity)
 	head.rotate_x(-delta.y * mouse_sensitivity)
