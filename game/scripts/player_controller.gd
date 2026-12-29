@@ -675,12 +675,9 @@ func _close_inventory() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _load_inventory() -> void:
-	if not FileAccess.file_exists(INVENTORY_PATH):
-		return
-	var file := FileAccess.open(INVENTORY_PATH, FileAccess.READ)
-	if file == null:
-		return
-	var data: Variant = JSON.parse_string(file.get_as_text())
+	var data: Variant = _read_inventory_file(INVENTORY_PATH)
+	if data == null:
+		data = _read_inventory_file(INVENTORY_PATH + ".bak")
 	if data is Dictionary and data.get("items") is Array:
 		var saved: Array = data["items"]
 		for i in range(1, min(saved.size(), inventory.size())):
@@ -697,10 +694,53 @@ func _load_inventory() -> void:
 		else:
 			_recalculate_armor_points()
 
+func _read_inventory_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not data is Dictionary or not data.get("items") is Array:
+		return null
+	return data
+
 func _save_inventory() -> void:
-	var file := FileAccess.open(INVENTORY_PATH, FileAccess.WRITE)
-	if file != null:
-		file.store_string(JSON.stringify({"version": 3, "items": inventory, "armor_points": armor_points, "equipped_armor": equipped_armor, "durability": item_durability}))
+	var temporary_path := INVENTORY_PATH + ".tmp"
+	var backup_path := INVENTORY_PATH + ".bak"
+	var payload := JSON.stringify({"version": 3, "items": inventory, "armor_points": armor_points, "equipped_armor": equipped_armor, "durability": item_durability})
+	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
+	if file == null:
+		push_warning("No se pudo abrir el guardado temporal del inventario: " + str(FileAccess.get_open_error()))
+		return
+	file.store_string(payload)
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+		push_warning("Falló la escritura temporal del inventario.")
+		return
+	var target_absolute := ProjectSettings.globalize_path(INVENTORY_PATH)
+	var temporary_absolute := ProjectSettings.globalize_path(temporary_path)
+	var backup_absolute := ProjectSettings.globalize_path(backup_path)
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(backup_absolute)
+	if FileAccess.file_exists(INVENTORY_PATH):
+		var backup_error := DirAccess.rename_absolute(target_absolute, backup_absolute)
+		if backup_error != OK:
+			DirAccess.remove_absolute(temporary_absolute)
+			push_warning("No se pudo proteger el inventario anterior: " + str(backup_error))
+			return
+	var commit_error := DirAccess.rename_absolute(temporary_absolute, target_absolute)
+	if commit_error != OK:
+		if FileAccess.file_exists(backup_path):
+			DirAccess.rename_absolute(backup_absolute, target_absolute)
+		push_warning("No se pudo finalizar el guardado del inventario: " + str(commit_error))
+		return
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(backup_absolute)
 
 func _save_game() -> void:
 	if world_node != null:
