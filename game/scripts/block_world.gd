@@ -139,6 +139,21 @@ func _build_initial_world() -> void:
 			carved.append(cell)
 	for cell in carved:
 		blocks.erase(cell)
+	for cell in blocks.keys():
+		var surface_height := _height_at(cell.x, cell.z)
+		if int(blocks[cell]) != 3 or cell.y >= surface_height - 2:
+			continue
+		var ore_roll := abs(sin(float(cell.x * 127 + cell.y * 53 + cell.z * 311) * 0.173) * cos(float(cell.x * 29 - cell.y * 97 + cell.z * 71) * 0.119))
+		if cell.y < surface_height - 10 and ore_roll > 0.9985:
+			blocks[cell] = 28
+		elif cell.y < surface_height - 8 and ore_roll > 0.997:
+			blocks[cell] = 27
+		elif cell.y < surface_height - 5 and ore_roll > 0.994:
+			blocks[cell] = 26
+		elif cell.y < surface_height - 4 and ore_roll > 0.991:
+			blocks[cell] = 25
+		elif ore_roll > 0.985:
+			blocks[cell] = 24
 	for x in range(-WORLD_RADIUS, WORLD_RADIUS):
 		for z in range(-WORLD_RADIUS, WORLD_RADIUS):
 			var ground_height := _height_at(x, z)
@@ -194,6 +209,16 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.55, 0.56, 0.59)
 	elif kind == 12:
 		base = Color(0.56, 0.34, 0.18)
+	elif kind == 24:
+		base = Color(0.12, 0.13, 0.15)
+	elif kind == 25:
+		base = Color(0.72, 0.40, 0.22)
+	elif kind == 26:
+		base = Color(0.72, 0.57, 0.45)
+	elif kind == 27:
+		base = Color(0.94, 0.75, 0.20)
+	elif kind == 28:
+		base = Color(0.20, 0.82, 0.90)
 	if face_index == 2:
 		return base
 	if face_index == 3:
