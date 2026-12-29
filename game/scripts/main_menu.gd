@@ -1,8 +1,13 @@
 extends Control
 
 @onready var status_label: Label = $MenuPanel/Status
+@onready var background: TextureRect = $Background
 
 func _ready() -> void:
+	if ResourceLoader.exists("res://assets/menu_bg.jpg"):
+		background.texture = load("res://assets/menu_bg.jpg")
+	else:
+		status_label.text = "Falta incorporar assets/menu_bg.jpg"
 	$MenuPanel/Buttons/Play.grab_focus()
 
 func _on_play_pressed() -> void:
