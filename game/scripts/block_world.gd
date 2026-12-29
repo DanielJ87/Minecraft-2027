@@ -36,6 +36,7 @@ func _ready() -> void:
 		_build_initial_world()
 		_rebuild_mesh()
 	_spawn_creatures()
+	_spawn_hostile_creatures()
 
 
 func _spawn_creatures() -> void:
@@ -68,6 +69,35 @@ func _spawn_creatures() -> void:
 			creature.set("body_color", Color(0.42, 0.62, 0.30))
 			creature.set("move_speed", 1.1)
 		add_child(creature)
+		spawned += 1
+
+
+func _spawn_hostile_creatures() -> void:
+	var creature_script: Script = load("res://scripts/creature.gd")
+	if creature_script == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20271230
+	var spawned := 0
+	var attempts := 0
+	while spawned < 2 and attempts < 60:
+		attempts += 1
+		var x := rng.randi_range(-WORLD_RADIUS + 5, WORLD_RADIUS - 5)
+		var z := rng.randi_range(-WORLD_RADIUS + 5, WORLD_RADIUS - 5)
+		if Vector2(x, z).length() < 12.0:
+			continue
+		var biome := _biome_at(x, z)
+		var ground_y := _height_at(x, z)
+		if biome == 2 or ground_y < WATER_LEVEL:
+			continue
+		var enemy := CharacterBody3D.new()
+		enemy.set_script(creature_script)
+		enemy.name = "Hostile_%02d" % spawned
+		enemy.set("hostile", true)
+		enemy.set("body_color", Color(0.30, 0.16, 0.19))
+		enemy.set("move_speed", 1.45)
+		enemy.position = Vector3(x, ground_y + 1.05, z)
+		add_child(enemy)
 		spawned += 1
 
 func _biome_at(x: int, z: int) -> int:
