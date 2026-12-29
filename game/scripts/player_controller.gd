@@ -1067,7 +1067,10 @@ func break_or_place_block(place: bool) -> void:
 		if not bool(world_node.call("can_place_block", cell, selected_block_kind)):
 			print("No se puede construir ahí: el espacio está ocupado o fuera del mundo.")
 			return
-		world_node.call("set_block", cell, selected_block_kind)
+		var placement_orientation := 0
+		if selected_block_kind >= 80 and selected_block_kind <= 83:
+			placement_orientation = posmodi(int(round(camera.global_rotation.y / (PI * 0.5))), 4)
+		world_node.call("set_block", cell, selected_block_kind, placement_orientation)
 		_haptic_feedback(18)
 		inventory[selected_block_kind] -= 1
 		_save_inventory()
