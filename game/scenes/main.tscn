@@ -48,6 +48,14 @@ text = "INICIAR SESIÓN CON GOOGLE"
 theme_override_font_sizes/font_size = 20
 [connection signal="pressed" from="MenuPanel/Buttons/GoogleLogin" to="." method="_on_google_login_pressed"]
 
+[node name="Update" type="Button" parent="MenuPanel/Buttons"]
+custom_minimum_size = Vector2(340, 48)
+layout_mode = 2
+text = "ACTUALIZAR JUEGO"
+theme_override_font_sizes/font_size = 20
+visible = false
+[connection signal="pressed" from="MenuPanel/Buttons/Update" to="." method="_on_update_pressed"]
+
 [node name="Play" type="Button" parent="MenuPanel/Buttons"]
 custom_minimum_size = Vector2(340, 48)
 layout_mode = 2
