@@ -10,6 +10,7 @@ var blocks: Dictionary = {}
 var terrain_body: StaticBody3D
 var terrain_mesh: MeshInstance3D
 var terrain_material := StandardMaterial3D.new()
+var cave_noise := FastNoiseLite.new()
 
 const FACES := [
 	[Vector3i(1,0,0), [Vector3(0.5,-0.5,-0.5),Vector3(0.5,0.5,-0.5),Vector3(0.5,0.5,0.5),Vector3(0.5,-0.5,0.5)]],
@@ -21,6 +22,9 @@ const FACES := [
 ]
 
 func _ready() -> void:
+	cave_noise.seed = 2027
+	cave_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	cave_noise.frequency = 0.075
 	terrain_material.vertex_color_use_as_albedo = true
 	terrain_material.roughness = 1.0
 	_create_terrain_nodes()
@@ -28,24 +32,45 @@ func _ready() -> void:
 		_build_initial_world()
 		_rebuild_mesh()
 
+func _biome_at(x: int, z: int) -> int:
+	var climate := sin(float(x) * 0.035) + cos(float(z) * 0.041) + sin(float(x - z) * 0.021) * 0.6
+	if climate > 0.72:
+		return 1
+	if climate < -0.78:
+		return 2
+	return 0
+
 func _height_at(x: int, z: int) -> int:
 	var broad := sin(float(x) * 0.11) * 2.2 + cos(float(z) * 0.13) * 2.0
 	var detail := sin(float(x + z) * 0.31) * 0.8
+	var biome := _biome_at(x, z)
+	if biome == 1:
+		broad *= 0.62
+	elif biome == 2:
+		broad *= 1.25
 	return int(round(2.0 + broad + detail))
 
 func _build_initial_world() -> void:
 	for x in range(-WORLD_RADIUS, WORLD_RADIUS):
 		for z in range(-WORLD_RADIUS, WORLD_RADIUS):
 			var height := _height_at(x, z)
+			var biome := _biome_at(x, z)
 			for y in range(MIN_Y, height + 1):
 				var kind := 3
 				if y == height:
-					kind = 1
+					kind = 6 if biome == 1 else (7 if biome == 2 else 1)
 				elif y >= height - 3:
-					kind = 2
+					kind = 6 if biome == 1 else 2
 				blocks[Vector3i(x, y, z)] = kind
-			if abs(x) > 3 and abs(z) > 3 and _tree_roll(x, z) > 0.965:
+			if biome == 0 and abs(x) > 3 and abs(z) > 3 and _tree_roll(x, z) > 0.965:
 				_add_tree(x, height + 1, z)
+	var carved: Array[Vector3i] = []
+	for cell in blocks:
+		var surface := _height_at(cell.x, cell.z)
+		if cell.y < surface - 2 and cell.y > MIN_Y + 1 and cave_noise.get_noise_3d(float(cell.x), float(cell.y), float(cell.z)) > 0.43:
+			carved.append(cell)
+	for cell in carved:
+		blocks.erase(cell)
 
 func _tree_roll(x: int, z: int) -> float:
 	return abs(sin(float(x * 127 + z * 311) * 0.173) * cos(float(x * 53 - z * 97) * 0.119))
@@ -79,6 +104,10 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.48, 0.30, 0.16)
 	elif kind == 5:
 		base = Color(0.20, 0.48, 0.19)
+	elif kind == 6:
+		base = Color(0.82, 0.73, 0.48)
+	elif kind == 7:
+		base = Color(0.88, 0.93, 1.0)
 	if face_index == 2:
 		return base
 	if face_index == 3:
