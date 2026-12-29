@@ -1316,7 +1316,7 @@ func _required_mining_hits(kind: int) -> int:
 		if has_wood_pick:
 			return 4
 		return 8
-	if kind == 3 or kind == 10 or kind == 52 or kind == 60 or kind == 61:
+	if kind == 3 or kind == 10 or kind == 52 or kind == 60 or kind == 61 or kind == 74 or kind == 76:
 		if has_iron_pick:
 			return 1
 		if has_stone_pick:
@@ -1324,7 +1324,7 @@ func _required_mining_hits(kind: int) -> int:
 		if has_wood_pick:
 			return 2
 		return 4
-	if kind == 4 or kind == 5:
+	if kind == 4 or kind == 5 or kind == 75:
 		if has_stone_axe or has_wood_axe:
 			return 1
 		return 3
@@ -1454,12 +1454,12 @@ func _consume_attack_weapon() -> void:
 
 func _consume_mining_tool(kind: int) -> void:
 	var tool_id := 0
-	if (kind >= 24 and kind <= 28) or (kind >= 47 and kind <= 50) or (kind >= 55 and kind <= 59) or kind == 62 or kind == 63 or kind == 3 or kind == 10 or kind == 52 or kind == 60 or kind == 61:
+	if (kind >= 24 and kind <= 28) or (kind >= 47 and kind <= 50) or (kind >= 55 and kind <= 59) or kind == 62 or kind == 63 or kind == 3 or kind == 10 or kind == 52 or kind == 60 or kind == 61 or kind == 74 or kind == 76:
 		for candidate in [37, 21, 20]:
 			if _item_is_usable(candidate):
 				tool_id = candidate
 				break
-	elif kind == 4 or kind == 5:
+	elif kind == 4 or kind == 5 or kind == 75:
 		for candidate in [38, 23, 22]:
 			if _item_is_usable(candidate):
 				tool_id = candidate
