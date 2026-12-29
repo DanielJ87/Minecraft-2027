@@ -76,12 +76,19 @@ var controls_settings: AcceptDialog
 var edit_controls_mode := false
 var button_layouts: Dictionary = {}
 var active_button_drags: Dictionary = {}
+var chest_panel: PanelContainer
+var chest_title: Label
+var chest_rows: VBoxContainer
+var chest_loot: Dictionary = {}
+var current_chest_key := ""
+const CHEST_SAVE_PATH := "user://chests_2027.json"
 const CONTROLS_CONFIG := "user://controls_2027.cfg"
 
 func _ready() -> void:
 	world_node = get_parent().get_node_or_null("World")
 	inventory = STARTER_ITEMS.duplicate()
 	_load_inventory()
+	_load_chest_storage()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_load_controls_config()
 	if OS.has_feature("mobile"):
@@ -156,6 +163,7 @@ func _create_mobile_hud() -> void:
 	_add_action_button(actions, "ATACAR", Vector2(48, 140), Vector2(96, 54), "attack")
 	_add_action_button(actions, "COMER", Vector2(-4, 140), Vector2(48, 54), "eat")
 	_add_action_button(actions, "EQUIPAR", Vector2(-4, 78), Vector2(88, 54), "armor")
+	_add_action_button(actions, "ABRIR", Vector2(96, 140), Vector2(88, 54), "interact")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
@@ -341,6 +349,7 @@ func _poll_gamepad(joy_id: int) -> void:
 				"attack": attack_target()
 				"eat": eat_food()
 				"armor": equip_armor()
+		"interact": interact_with_chest()
 		"trade": trade_with_resident()
 		gamepad_buttons[action_name] = down
 
@@ -488,6 +497,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		equip_armor()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_T:
 		trade_with_resident()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_H:
+		if chest_panel != null and chest_panel.visible:
+			_close_chest()
+		else:
+			interact_with_chest()
 	elif event is InputEventScreenTouch:
 		if event.pressed and joystick_base != null and joystick_base.get_global_rect().grow(24).has_point(event.position) and joystick_touch_id == -1:
 			joystick_touch_id = event.index
@@ -591,13 +605,7 @@ func break_or_place_block(place: bool) -> void:
 	else:
 		var mined_kind := int(world_node.call("get_block", cell))
 		if mined_kind == 40:
-			world_node.call("set_block", cell, 0)
-			var treasure := [24, 25, 26, 27, 28, 31, 32, 33]
-			var reward_id: int = treasure[randi() % treasure.size()]
-			var reward_amount := 3 if reward_id <= 28 else 2
-			add_item(reward_id, reward_amount)
-			print("¡Tesoro encontrado: ", BLOCK_NAMES[reward_id], " x", reward_amount, "!")
-			_haptic_feedback(45)
+			interact_with_chest()
 			mining_target = Vector3i(2147483647, 2147483647, 2147483647)
 			mining_hits = 0
 			return
@@ -625,6 +633,142 @@ func break_or_place_block(place: bool) -> void:
 			inventory[mined_kind] += 1
 		_save_inventory()
 		_update_inventory_hud()
+
+
+func _chest_key(cell: Vector3i) -> String:
+	return "%d,%d,%d" % [cell.x, cell.y, cell.z]
+
+func _load_chest_storage() -> void:
+	if not FileAccess.file_exists(CHEST_SAVE_PATH):
+		return
+	var file := FileAccess.open(CHEST_SAVE_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if data is Dictionary and data.get("chests") is Dictionary:
+		chest_loot = data["chests"]
+
+func _save_chest_storage() -> void:
+	var file := FileAccess.open(CHEST_SAVE_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"version": 1, "chests": chest_loot}))
+
+func interact_with_chest() -> void:
+	if world_node == null:
+		return
+	var from := camera.global_position
+	var to := from + -camera.global_transform.basis.z * reach
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [get_rid()]
+	query.collision_mask = 1
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var point: Vector3 = hit.position - hit.normal * 0.05
+	var cell := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
+	if int(world_node.call("get_block", cell)) != 40:
+		print("Apunta a un cofre antiguo para abrirlo.")
+		return
+	if global_position.distance_to(Vector3(cell)) > reach + 0.5:
+		return
+	_open_chest(cell)
+
+func _open_chest(cell: Vector3i) -> void:
+	current_chest_key = _chest_key(cell)
+	if not chest_loot.has(current_chest_key):
+		var possible_items := [24, 25, 26, 27, 28, 31, 32, 33, 42]
+		var contents: Array = []
+		for i in range(3):
+			var item_id: int = possible_items[randi() % possible_items.size()]
+			contents.append({"id": item_id, "amount": randi_range(1, 4)})
+		chest_loot[current_chest_key] = contents
+		_save_chest_storage()
+	_build_chest_panel()
+	chest_panel.visible = true
+	_refresh_chest_rows()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _build_chest_panel() -> void:
+	if chest_panel != null:
+		return
+	var layer := get_node_or_null("MobileHUD") as CanvasLayer
+	if layer == null:
+		layer = CanvasLayer.new()
+		layer.name = "ChestHUD"
+		add_child(layer)
+	chest_panel = PanelContainer.new()
+	chest_panel.name = "AncientChestPanel"
+	chest_panel.set_anchors_preset(Control.PRESET_CENTER)
+	chest_panel.position = Vector2(-180, -155)
+	chest_panel.size = Vector2(360, 310)
+	chest_panel.custom_minimum_size = Vector2(360, 310)
+	chest_panel.visible = false
+	chest_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(chest_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	chest_panel.add_child(column)
+	chest_title = Label.new()
+	chest_title.text = "COFRE ANTIGUO"
+	chest_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(chest_title)
+	var hint := Label.new()
+	hint.text = "Objetos encontrados"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(hint)
+	chest_rows = VBoxContainer.new()
+	chest_rows.add_theme_constant_override("separation", 6)
+	column.add_child(chest_rows)
+	var close_button := Button.new()
+	close_button.text = "CERRAR"
+	close_button.pressed.connect(_close_chest)
+	column.add_child(close_button)
+
+func _refresh_chest_rows() -> void:
+	if chest_rows == null:
+		return
+	for child in chest_rows.get_children():
+		child.queue_free()
+	var contents: Array = chest_loot.get(current_chest_key, [])
+	if contents.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "Este cofre está vacío."
+		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chest_rows.add_child(empty_label)
+		return
+	for slot in range(contents.size()):
+		var entry: Dictionary = contents[slot]
+		var item_id := int(entry.get("id", 0))
+		var amount := int(entry.get("amount", 0))
+		var row := HBoxContainer.new()
+		chest_rows.add_child(row)
+		var item_label := Label.new()
+		item_label.text = (BLOCK_NAMES[item_id] if item_id >= 0 and item_id < BLOCK_NAMES.size() else "Objeto") + " x" + str(amount)
+		item_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(item_label)
+		var take_button := Button.new()
+		take_button.text = "TOMAR"
+		take_button.pressed.connect(func(): _take_chest_item(slot))
+		row.add_child(take_button)
+
+func _take_chest_item(slot: int) -> void:
+	var contents: Array = chest_loot.get(current_chest_key, [])
+	if slot < 0 or slot >= contents.size():
+		return
+	var entry: Dictionary = contents[slot]
+	add_item(int(entry.get("id", 0)), int(entry.get("amount", 0)))
+	contents.remove_at(slot)
+	chest_loot[current_chest_key] = contents
+	_save_chest_storage()
+	_refresh_chest_rows()
+	_haptic_feedback(22)
+
+func _close_chest() -> void:
+	if chest_panel != null:
+		chest_panel.visible = false
+	current_chest_key = ""
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _required_mining_hits(kind: int) -> int:
 	var has_iron_pick := inventory.size() > 37 and inventory[37] > 0
