@@ -81,6 +81,10 @@ var chest_title: Label
 var chest_rows: VBoxContainer
 var chest_loot: Dictionary = {}
 var current_chest_key := ""
+var inventory_panel: PanelContainer
+var inventory_grid: GridContainer
+var inventory_status: Label
+var inventory_open := false
 const CHEST_SAVE_PATH := "user://chests_2027.json"
 const CONTROLS_CONFIG := "user://controls_2027.cfg"
 
@@ -148,6 +152,13 @@ func _create_mobile_hud() -> void:
 	config_button.size = Vector2(48, 44)
 	layer.add_child(config_button)
 	config_button.pressed.connect(_open_controls_settings)
+	var inventory_button := Button.new()
+	inventory_button.text = "MOCHILA"
+	inventory_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	inventory_button.position = Vector2(-94, 66)
+	inventory_button.size = Vector2(82, 42)
+	layer.add_child(inventory_button)
+	inventory_button.pressed.connect(_toggle_inventory)
 
 	var actions := Control.new()
 	actions.name = "ActionButtons"
@@ -350,6 +361,8 @@ func _poll_gamepad(joy_id: int) -> void:
 				"eat": eat_food()
 				"armor": equip_armor()
 		"interact": interact_with_chest()
+		"inventory": _toggle_inventory()
+		"interact": interact_with_chest()
 		"trade": trade_with_resident()
 		gamepad_buttons[action_name] = down
 
@@ -442,6 +455,108 @@ func _update_inventory_hud() -> void:
 		selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
 	if inventory_label != null and inventory.size() >= BLOCK_NAMES.size():
 		inventory_label.text = "Cantidad: " + str(inventory[selected_block_kind]) + "  |  TIPO: cambiar bloque"
+	if inventory_panel != null and inventory_panel.visible:
+		_refresh_inventory_panel()
+
+func _toggle_inventory() -> void:
+	if inventory_panel != null and inventory_panel.visible:
+		_close_inventory()
+		return
+	if chest_panel != null and chest_panel.visible:
+		_close_chest()
+	_build_inventory_panel()
+	inventory_panel.visible = true
+	inventory_open = true
+	_refresh_inventory_panel()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _build_inventory_panel() -> void:
+	if inventory_panel != null:
+		return
+	var layer := get_node_or_null("MobileHUD") as CanvasLayer
+	if layer == null:
+		layer = CanvasLayer.new()
+		layer.name = "InventoryHUD"
+		add_child(layer)
+	inventory_panel = PanelContainer.new()
+	inventory_panel.name = "PlayerInventoryPanel"
+	inventory_panel.set_anchors_preset(Control.PRESET_CENTER)
+	inventory_panel.position = Vector2(-172, -238)
+	inventory_panel.custom_minimum_size = Vector2(344, 476)
+	inventory_panel.size = Vector2(344, 476)
+	inventory_panel.visible = false
+	inventory_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(inventory_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	inventory_panel.add_child(column)
+	var title := Label.new()
+	title.text = "INVENTARIO"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	inventory_status = Label.new()
+	inventory_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(inventory_status)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(320, 350)
+	column.add_child(scroll)
+	inventory_grid = GridContainer.new()
+	inventory_grid.columns = 3
+	inventory_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inventory_grid)
+	var footer := HBoxContainer.new()
+	column.add_child(footer)
+	var equip_button := Button.new()
+	equip_button.text = "EQUIPAR ARMADURA"
+	equip_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	equip_button.pressed.connect(func():
+		equip_armor()
+		_refresh_inventory_panel()
+	)
+	footer.add_child(equip_button)
+	var close_button := Button.new()
+	close_button.text = "CERRAR"
+	close_button.pressed.connect(_close_inventory)
+	footer.add_child(close_button)
+
+func _refresh_inventory_panel() -> void:
+	if inventory_grid == null:
+		return
+	for child in inventory_grid.get_children():
+		inventory_grid.remove_child(child)
+		child.queue_free()
+	for item_id in range(1, BLOCK_NAMES.size()):
+		var amount := int(inventory[item_id]) if item_id < inventory.size() else 0
+		var slot := Button.new()
+		slot.custom_minimum_size = Vector2(100, 58)
+		slot.text = BLOCK_NAMES[item_id] + "\\n×" + str(amount)
+		slot.add_theme_font_size_override("font_size", 12)
+		slot.disabled = amount <= 0
+		if item_id == selected_block_kind:
+			slot.text = "✓ " + slot.text
+		slot.pressed.connect(_select_inventory_item.bind(item_id))
+		inventory_grid.add_child(slot)
+	if inventory_status != null:
+		inventory_status.text = "Vida %d/%d  ·  Armadura %d/15" % [health, MAX_HEALTH, armor_points]
+
+func _select_inventory_item(item_id: int) -> void:
+	if item_id < 0 or item_id >= inventory.size() or inventory[item_id] <= 0:
+		return
+	if PLACEABLE_BLOCKS.has(item_id):
+		selected_block_kind = item_id
+		_update_inventory_hud()
+	else:
+		if inventory_status != null:
+			inventory_status.text = BLOCK_NAMES[item_id] + " · Usá EQUIPAR ARMADURA si corresponde."
+	_refresh_inventory_panel()
+
+func _close_inventory() -> void:
+	if inventory_panel != null:
+		inventory_panel.visible = false
+	inventory_open = false
+	if not OS.has_feature("mobile") and (chest_panel == null or not chest_panel.visible):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _load_inventory() -> void:
 	if not FileAccess.file_exists(INVENTORY_PATH):
@@ -479,7 +594,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_view(event.relative)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if inventory_panel != null and inventory_panel.visible:
+			_close_inventory()
+		elif chest_panel != null and chest_panel.visible:
+			_close_chest()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_I:
+		_toggle_inventory()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F5:
 		_save_game()
 	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_7:
@@ -674,6 +796,8 @@ func interact_with_chest() -> void:
 	_open_chest(cell)
 
 func _open_chest(cell: Vector3i) -> void:
+	if inventory_panel != null and inventory_panel.visible:
+		_close_inventory()
 	current_chest_key = _chest_key(cell)
 	if not chest_loot.has(current_chest_key):
 		var possible_items := [24, 25, 26, 27, 28, 31, 32, 33, 42]
