@@ -41,6 +41,13 @@ grow_vertical = 2
 layout_mode = 2
 theme_override_constants/separation = 10
 
+[node name="GoogleLogin" type="Button" parent="MenuPanel/Buttons"]
+custom_minimum_size = Vector2(340, 48)
+layout_mode = 2
+text = "INICIAR SESIÓN CON GOOGLE"
+theme_override_font_sizes/font_size = 20
+[connection signal="pressed" from="MenuPanel/Buttons/GoogleLogin" to="." method="_on_google_login_pressed"]
+
 [node name="Play" type="Button" parent="MenuPanel/Buttons"]
 custom_minimum_size = Vector2(340, 48)
 layout_mode = 2
