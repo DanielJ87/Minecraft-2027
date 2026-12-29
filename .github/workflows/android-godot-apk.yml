@@ -79,7 +79,7 @@ jobs:
           test -f game/android/build/build.gradle || test -f game/android/build/settings.gradle
           # Godot 4.3 exige el identificador exacto de la plantilla instalada
           # en game/android/.build_version antes de exportar con Gradle.
-          GODOT_BUILD_VERSION="$(godot --version | sed -E 's/^Godot Engine v//')"
+          GODOT_BUILD_VERSION="$TEMPLATE_VERSION"
           printf '%s\n' "$GODOT_BUILD_VERSION" > game/android/.build_version
           echo "Versión de plantilla registrada: $GODOT_BUILD_VERSION"
           test -s game/android/.build_version
