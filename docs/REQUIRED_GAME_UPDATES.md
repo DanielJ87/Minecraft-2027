@@ -44,5 +44,10 @@ Cada vez que se publique una actualización nueva del juego, el cliente debe exi
 - Offline: comportamiento correcto según el último manifiesto firmado y verificado.
 - Probar al menos ARM64 y los dispositivos Android objetivo, además de diferentes tamaños de pantalla y versiones admitidas.
 
-## Estado
-Este documento registra el requisito y el diseño aprobado. El actualizador, el manifiesto remoto, la distribución de paquetes y el flujo de instalación todavía deben implementarse y probarse. No presentar esta función como activa hasta completar esas etapas.
+## Estado de implementación (parcial)
+- Implementado en Godot: autoload `UpdateManager`, consulta HTTPS al manifiesto remoto de GitHub, lectura de versión instalada, comparación semántica de versiones y señal de actualización obligatoria.
+- Implementado en el menú: agrega el botón de actualización y bloquea JUGAR cuando el manifiesto indica una actualización obligatoria.
+- Publicado un manifiesto inicial en `updates/manifest.json` con versión 0.1.0 y sin actualización pendiente.
+- El botón abre el enlace de descarga configurado en el manifiesto. Todavía no descarga ni instala la APK dentro del juego.
+- Pendiente: firma/verificación criptográfica del manifiesto, caché del último manifiesto válido para modo offline, descarga con reanudación, verificación SHA-256, flujo nativo Android para abrir el instalador, paquetes de contenido y pruebas reales de actualización conservando los mundos.
+- No presentar el actualizador como completo ni la APK como actualizable hasta que estas etapas estén terminadas y probadas.
