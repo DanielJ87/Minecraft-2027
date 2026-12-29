@@ -553,6 +553,12 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.24, 0.13, 0.09)
 	elif kind == 76:
 		base = Color(0.66, 0.68, 0.71)
+	elif kind == 77:
+		base = Color(0.34, 0.20, 0.13)
+	elif kind == 78:
+		base = Color(0.72, 0.91, 0.96)
+	elif kind == 79:
+		base = Color(0.52, 0.55, 0.59)
 	elif kind == 44:
 		base = Color(0.72, 0.78, 0.24)
 	elif kind == 45:
@@ -760,7 +766,7 @@ func get_block(cell: Vector3i) -> int:
 	return int(blocks.get(cell, 0))
 
 func can_place_block(cell: Vector3i, kind: int) -> bool:
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 1 or kind > 76:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 1 or kind > 79:
 		return false
 	return not blocks.has(cell)
 
@@ -768,7 +774,7 @@ func set_block(cell: Vector3i, kind: int) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
 		return
 	var next_kind := maxi(0, kind)
-	if next_kind > 76:
+	if next_kind > 79:
 		return
 	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
 		rpc_id(1, "request_set_block", cell, next_kind)
@@ -792,7 +798,7 @@ func _apply_block_change(cell: Vector3i, kind: int) -> void:
 func request_set_block(cell: Vector3i, kind: int) -> void:
 	if not multiplayer.is_server():
 		return
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 76:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 79:
 		return
 	if cell.x < -WORLD_RADIUS - 64 or cell.x > WORLD_RADIUS + 64 or cell.z < -WORLD_RADIUS - 64 or cell.z > WORLD_RADIUS + 64:
 		return
@@ -801,7 +807,7 @@ func request_set_block(cell: Vector3i, kind: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func apply_remote_block(cell: Vector3i, kind: int) -> void:
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 76:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 79:
 		return
 	_apply_block_change(cell, kind)
 
@@ -837,7 +843,7 @@ func receive_world_snapshot(chunk: Array, final_chunk: bool) -> void:
 		if entry is Array and entry.size() == 4:
 			var cell := Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))
 			var kind := int(entry[3])
-			if cell.y >= MIN_Y and cell.y <= MAX_Y and kind > 0 and kind <= 76:
+			if cell.y >= MIN_Y and cell.y <= MAX_Y and kind > 0 and kind <= 79:
 				blocks[cell] = kind
 	if final_chunk:
 		_snapshot_started = false
