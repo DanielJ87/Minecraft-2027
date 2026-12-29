@@ -66,7 +66,17 @@ jobs:
           EOF
 
       - name: Instalar plantilla Android Gradle de Godot
-        run: godot --headless --editor --path game --install-android-build-template --quit
+        run: |
+          TEMPLATE_ZIP="$(find "$HOME" -type f -name android_source.zip -print -quit)"
+          if [ -z "$TEMPLATE_ZIP" ]; then
+            echo "No se encontró android_source.zip en las plantillas instaladas por Godot."
+            find "$HOME/.local/share/godot" -maxdepth 5 -type f 2>/dev/null | head -80 || true
+            exit 1
+          fi
+          mkdir -p game/android/build
+          unzip -q -o "$TEMPLATE_ZIP" -d game/android/build
+          test -f game/android/build/build.gradle || test -f game/android/build/settings.gradle
+          echo "Plantilla Android instalada desde: $TEMPLATE_ZIP"
 
       - name: Incorporar configuración Firebase privada si está disponible
         env:
