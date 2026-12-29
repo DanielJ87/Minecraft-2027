@@ -10,8 +10,14 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0]
+const RECIPES := [
+	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
+	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
+	{"name": "4 ladrillos de piedra", "needs": {3: 4}, "output": 10, "amount": 4},
+	{"name": "Mesa de trabajo", "needs": {9: 4}, "output": 12, "amount": 1}
+]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var world_node: Node3D
@@ -23,6 +29,8 @@ var selected_block_kind := 1
 var inventory: Array[int] = []
 var selected_label: Label
 var inventory_label: Label
+var recipe_label: Label
+var recipe_index := 0
 
 func _ready() -> void:
 	world_node = get_parent().get_node_or_null("World")
@@ -59,6 +67,23 @@ func _create_mobile_hud() -> void:
 	inventory_label.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(inventory_label)
 	_update_inventory_hud()
+
+	recipe_label = Label.new()
+	recipe_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	recipe_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	recipe_label.position = Vector2(0, -104)
+	recipe_label.size = Vector2(420, 26)
+	recipe_label.add_theme_color_override("font_color", Color.WHITE)
+	recipe_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	layer.add_child(recipe_label)
+	var recipe_buttons := Control.new()
+	recipe_buttons.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	recipe_buttons.position = Vector2(0, -76)
+	recipe_buttons.size = Vector2(420, 42)
+	layer.add_child(recipe_buttons)
+	_add_action_button(recipe_buttons, "RECETA", Vector2(110, 0), Vector2(92, 40), "recipe")
+	_add_action_button(recipe_buttons, "FABRICAR", Vector2(210, 0), Vector2(100, 40), "craft")
+	_update_recipe_hud()
 
 	var movement := Control.new()
 	movement.name = "MovementPad"
@@ -118,12 +143,39 @@ func _run_mobile_action(action: String) -> void:
 		"place": break_or_place_block(true)
 		"cycle": _select_next_block()
 		"save": _save_game()
+		"recipe": _cycle_recipe()
+		"craft": _craft_selected_recipe()
 
 func _select_next_block() -> void:
 	selected_block_kind += 1
-	if selected_block_kind >= BLOCK_NAMES.size():
+	if selected_block_kind > 7:
 		selected_block_kind = 1
 	_update_inventory_hud()
+
+func _cycle_recipe() -> void:
+	recipe_index = (recipe_index + 1) % RECIPES.size()
+	_update_recipe_hud()
+
+func _update_recipe_hud() -> void:
+	if recipe_label == null:
+		return
+	var recipe: Dictionary = RECIPES[recipe_index]
+	recipe_label.text = "Receta: " + str(recipe["name"]) + "  |  RECETA para cambiar"
+
+func _craft_selected_recipe() -> void:
+	var recipe: Dictionary = RECIPES[recipe_index]
+	var needs: Dictionary = recipe["needs"]
+	for item_id in needs:
+		if int(item_id) >= inventory.size() or inventory[int(item_id)] < int(needs[item_id]):
+			print("Materiales insuficientes para: " + str(recipe["name"]))
+			return
+	for item_id in needs:
+		inventory[int(item_id)] -= int(needs[item_id])
+	var output_id := int(recipe["output"])
+	inventory[output_id] += int(recipe["amount"])
+	_save_inventory()
+	_update_inventory_hud()
+	print("Fabricado: " + str(recipe["name"]))
 
 func _update_inventory_hud() -> void:
 	if selected_label != null:
@@ -172,6 +224,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_7:
 		selected_block_kind = event.keycode - KEY_0
 		_update_inventory_hud()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_R:
+		_cycle_recipe()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_C:
+		_craft_selected_recipe()
 	elif event is InputEventScreenTouch:
 		if event.pressed and touch_look_id == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
 			touch_look_id = event.index
@@ -224,7 +280,7 @@ func break_or_place_block(place: bool) -> void:
 		point -= normal * 0.05
 	var cell := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
 	if place:
-		if inventory[selected_block_kind] <= 0:
+		if selected_block_kind == 8 or selected_block_kind == 11 or inventory[selected_block_kind] <= 0:
 			print("No quedan bloques de " + BLOCK_NAMES[selected_block_kind])
 			return
 		if global_position.distance_to(Vector3(cell)) <= reach and global_position.distance_to(Vector3(cell)) > 1.35:
@@ -234,7 +290,7 @@ func break_or_place_block(place: bool) -> void:
 			_update_inventory_hud()
 	else:
 		var mined_kind := int(world_node.call("get_block", cell))
-		if mined_kind <= 0 or mined_kind >= inventory.size():
+		if mined_kind <= 0 or mined_kind >= 8 or mined_kind >= inventory.size():
 			return
 		world_node.call("set_block", cell, 0)
 		inventory[mined_kind] += 1
