@@ -14,6 +14,8 @@ var leg_pivots: Array[Node3D] = []
 var walk_phase := 0.0
 var player_node: Node3D
 var fleeing := false
+var health := 8
+var is_dead := false
 
 func _ready() -> void:
 	collision_layer = 2
@@ -22,6 +24,7 @@ func _ready() -> void:
 	if hostile:
 		body_color = Color(0.30, 0.16, 0.19)
 		move_speed = 1.45
+		health = 12
 	rng.randomize()
 	_build_creature()
 	_choose_direction()
@@ -94,7 +97,19 @@ func _choose_direction() -> void:
 		direction = Vector3.ZERO
 		change_timer = rng.randf_range(1.0, 2.4)
 
+func take_hit(damage: int) -> void:
+	if is_dead:
+		return
+	health = maxi(0, health - maxi(1, damage))
+	if health <= 0:
+		is_dead = true
+		if is_instance_valid(player_node) and player_node.has_method("add_item"):
+			player_node.call("add_item", 13, 2 if hostile else 1)
+		queue_free()
+
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
 	fleeing = false
 	var attacking := false
 	if is_instance_valid(player_node):
