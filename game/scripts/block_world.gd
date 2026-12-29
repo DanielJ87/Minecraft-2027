@@ -102,7 +102,11 @@ func _spawn_creatures() -> void:
 			continue
 		var biome := _biome_at(x, z)
 		var ground_y := _height_at(x, z)
-		if biome == 2 or ground_y < WATER_LEVEL:
+		if dimension_id == 0 and (biome == 2 or ground_y < WATER_LEVEL):
+			continue
+		if dimension_id == 2 and not _is_sky_island(x, z):
+			continue
+		if dimension_id == 3 and ground_y < MIN_Y + 2:
 			continue
 		var creature := CharacterBody3D.new()
 		creature.set_script(creature_script)
@@ -134,11 +138,15 @@ func _spawn_hostile_creatures() -> void:
 			continue
 		var biome := _biome_at(x, z)
 		var ground_y := _height_at(x, z)
-		if biome == 2 or ground_y < WATER_LEVEL:
+		if dimension_id == 0 and (biome == 2 or ground_y < WATER_LEVEL):
+			continue
+		if dimension_id == 2 and not _is_sky_island(x, z):
+			continue
+		if dimension_id == 3 and ground_y < MIN_Y + 2:
 			continue
 		var enemy := CharacterBody3D.new()
 		enemy.set_script(creature_script)
-		enemy.name = "Hostile_%02d" % spawned
+		enemy.name = "Hostile_%02d_Dimension_%d" % [spawned, dimension_id]
 		enemy.set("hostile", true)
 		enemy.set("dimension_id", dimension_id)
 		enemy.set("body_color", Color(0.30, 0.16, 0.19))
