@@ -5,6 +5,9 @@ class_name VoxelCreature
 @export var move_speed := 1.15
 @export var wander_radius := 7.0
 @export var hostile := false
+@export var boss := false
+@export_range(0, 3) var dimension_id := 0
+@export var boss_name := "Guardián"
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var rng := RandomNumberGenerator.new()
@@ -15,6 +18,8 @@ var walk_phase := 0.0
 var player_node: Node3D
 var fleeing := false
 var health := 8
+var max_health := 8
+var boss_label: Label3D
 var is_dead := false
 
 func _ready() -> void:
@@ -22,9 +27,22 @@ func _ready() -> void:
 	collision_mask = 1
 	player_node = get_tree().current_scene.get_node_or_null("Player")
 	if hostile:
-		body_color = Color(0.30, 0.16, 0.19)
+		if dimension_id == 1:
+			body_color = Color(0.65, 0.19, 0.08)
+		elif dimension_id == 2:
+			body_color = Color(0.18, 0.68, 0.82)
+		elif dimension_id == 3:
+			body_color = Color(0.34, 0.10, 0.52)
+		else:
+			body_color = Color(0.30, 0.16, 0.19)
 		move_speed = 1.45
 		health = 12
+	if boss:
+		health = 90
+		max_health = 90
+		move_speed *= 0.78
+	else:
+		max_health = health
 	rng.randomize()
 	_build_creature()
 	_choose_direction()
@@ -32,8 +50,8 @@ func _ready() -> void:
 func _build_creature() -> void:
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.31
-	capsule.height = 0.92
+	capsule.radius = 0.68 if boss else 0.31
+	capsule.height = 1.9 if boss else 0.92
 	collision.shape = capsule
 	collision.position.y = 0.48
 	add_child(collision)
@@ -43,8 +61,8 @@ func _build_creature() -> void:
 	body_mesh.radius = 0.42
 	body_mesh.height = 0.78
 	body.mesh = body_mesh
-	body.scale = Vector3(1.0, 0.78, 1.35)
-	body.position = Vector3(0, 0.58, 0)
+	body.scale = Vector3(2.0, 1.65, 2.2) if boss else Vector3(1.0, 0.78, 1.35)
+	body.position = Vector3(0, 0.92 if boss else 0.58, 0)
 	body.material_override = _make_material(body_color)
 	add_child(body)
 
@@ -53,7 +71,7 @@ func _build_creature() -> void:
 	head_mesh.radius = 0.23
 	head_mesh.height = 0.46
 	head.mesh = head_mesh
-	head.position = Vector3(0, 0.83, -0.43)
+	head.position = Vector3(0, 1.48 if boss else 0.83, -0.76 if boss else -0.43)
 	head.material_override = _make_material(body_color.lightened(0.12))
 	add_child(head)
 
@@ -81,7 +99,28 @@ func _build_creature() -> void:
 			leg.position.y = -0.16
 			leg.material_override = _make_material(body_color.darkened(0.18))
 			pivot.add_child(leg)
-			leg_pivots.append(pivot)
+			if boss:
+			pivot.scale = Vector3(1.7, 1.6, 1.7)
+		leg_pivots.append(pivot)
+	if boss:
+		boss_label = Label3D.new()
+		boss_label.text = boss_name + "  " + str(health) + "/" + str(max_health)
+		boss_label.position = Vector3(0, 2.6, 0)
+		boss_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		boss_label.font_size = 30
+		boss_label.modulate = Color(1.0, 0.78, 0.45)
+		add_child(boss_label)
+		for side in [-1.0, 1.0]:
+			var spike := MeshInstance3D.new()
+			var spike_mesh := ConeMesh.new()
+			spike_mesh.top_radius = 0.0
+			spike_mesh.bottom_radius = 0.16
+			spike_mesh.height = 0.72
+			spike.mesh = spike_mesh
+			spike.position = Vector3(side * 0.48, 1.55, -0.25)
+			spike.rotation.z = side * -0.35
+			spike.material_override = _make_material(body_color.lightened(0.3))
+			add_child(spike)
 
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -101,9 +140,13 @@ func take_hit(damage: int) -> void:
 	if is_dead:
 		return
 	health = maxi(0, health - maxi(1, damage))
+	if boss_label != null:
+		boss_label.text = boss_name + "  " + str(health) + "/" + str(max_health)
 	if health <= 0:
 		is_dead = true
 		if is_instance_valid(player_node) and player_node.has_method("add_item"):
+			if boss:
+				player_node.call("add_item", 63 + dimension_id, 1)
 			player_node.call("add_item", 13, 2 if hostile else 1)
 			if not hostile and player_node.has_method("add_item"):
 				player_node.call("add_item", 16, 2)
@@ -117,12 +160,12 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(player_node):
 		var offset := player_node.global_position - global_position
 		offset.y = 0.0
-		if hostile and offset.length() < 9.0:
+		if hostile and offset.length() < (14.0 if boss else 9.0):
 			direction = offset.normalized()
 			attacking = true
 			change_timer = 0.4
-			if offset.length() < 1.35 and player_node.has_method("take_damage"):
-				player_node.call("take_damage", 2)
+			if offset.length() < (2.1 if boss else 1.35) and player_node.has_method("take_damage"):
+				player_node.call("take_damage", 6 if boss else 2)
 		elif not hostile and offset.length() < 4.5 and offset.length() > 0.01:
 			direction = -offset.normalized()
 			fleeing = true
