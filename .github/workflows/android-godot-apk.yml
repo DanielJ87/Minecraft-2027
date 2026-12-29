@@ -61,7 +61,7 @@ jobs:
       - name: Exportar APK del juego 3D
         run: |
           mkdir -p game/build/android
-          godot --headless --path game --export-debug "Android" game/build/android/MundosDeBloques2027-debug.apk
+          godot --headless --path game --export-debug "Android" build/android/MundosDeBloques2027-debug.apk
 
       - name: Verificar APK generado
         run: |
