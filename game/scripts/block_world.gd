@@ -313,8 +313,8 @@ func _build_initial_world() -> void:
 			for dx in range(-3, 4):
 				for dz in range(-3, 4):
 					for dy in range(0, 4):
-						var edge := abs(dx) == 3 or abs(dz) == 3 or dy == 0 or dy == 3
-						var cell := center + Vector3i(dx, dy, dz)
+						var edge: bool = abs(dx) == 3 or abs(dz) == 3 or dy == 0 or dy == 3
+						var cell: Vector3i = center + Vector3i(dx, dy, dz)
 						if edge:
 							blocks[cell] = 3
 						else:
