@@ -748,7 +748,7 @@ func _refresh_chest_rows() -> void:
 		row.add_child(item_label)
 		var take_button := Button.new()
 		take_button.text = "TOMAR"
-		take_button.pressed.connect(func(): _take_chest_item(slot))
+		take_button.pressed.connect(_take_chest_item.bind(slot))
 		row.add_child(take_button)
 
 func _take_chest_item(slot: int) -> void:
