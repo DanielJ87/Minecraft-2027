@@ -218,6 +218,12 @@ func _build_village(cx: int, cz: int, ground_y: int) -> void:
 	_build_village_house(Vector3i(cx - 7, ground_y, cz - 5))
 	_build_village_house(Vector3i(cx + 3, ground_y, cz - 5))
 	_build_village_house(Vector3i(cx - 2, ground_y, cz + 5))
+	# Pequeña granja comunitaria con hileras de trigo listas para cosechar.
+	for x in range(8, 13):
+		for z in range(-2, 5):
+			blocks[Vector3i(cx + x, ground_y, cz + z)] = 2
+			if x % 2 == 0 and z % 2 == 0:
+				blocks[Vector3i(cx + x, ground_y + 1, cz + z)] = 44
 	# Plaza y puesto de trabajo comunitario.
 	for x in range(-2, 3):
 		for z in range(-1, 2):
@@ -258,6 +264,7 @@ func _spawn_village_residents() -> void:
 			var resident := CharacterBody3D.new()
 			resident.set_script(resident_script)
 			resident.name = "VillageResident_%02d" % resident_number
+			resident.add_to_group("village_residents")
 			resident.position = Vector3(center.x, center.y + 1.0, center.z) + offset
 			resident.set("home_position", resident.position)
 			add_child(resident)
@@ -323,6 +330,8 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.30, 0.31, 0.34)
 	elif kind == 40:
 		base = Color(0.48, 0.25, 0.09)
+	elif kind == 44:
+		base = Color(0.72, 0.78, 0.24)
 	if face_index == 2:
 		return base
 	if face_index == 3:
