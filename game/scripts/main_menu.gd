@@ -44,10 +44,13 @@ func _build_interface() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -270
-	panel.offset_top = -330
-	panel.offset_right = 270
-	panel.offset_bottom = 330
+	var viewport_size := get_viewport_rect().size
+	var half_width := minf(270.0, maxf(150.0, viewport_size.x * 0.46))
+	var half_height := minf(330.0, maxf(150.0, viewport_size.y * 0.47))
+	panel.offset_left = -half_width
+	panel.offset_top = -half_height
+	panel.offset_right = half_width
+	panel.offset_bottom = half_height
 	panel.custom_minimum_size = Vector2(320, 0)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.035, 0.055, 0.04, 0.96)
