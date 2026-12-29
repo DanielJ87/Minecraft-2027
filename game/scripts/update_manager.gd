@@ -1,11 +1,11 @@
 extends Node
-## Comprueba versiones y conserva la última verificación válida para el modo sin conexión.
+## Comprueba versiones y conserva el último manifiesto válido por esquema para el modo sin conexión.
 ## Nunca instala APK silenciosamente: Android requiere confirmación del usuario.
 signal check_finished(update_required: bool, message: String)
 signal update_available(version: String, notes: String, package_url: String)
 
 const MANIFEST_URL := "https://raw.githubusercontent.com/DanielJ87/Minecraft-2027/main/updates/manifest.json"
-const CACHE_PATH := "user://verified_update_manifest.json"
+const CACHE_PATH := "user://last_valid_update_manifest.json"
 const REQUEST_TIMEOUT := 15.0
 
 var installed_version := "0.1.0"
@@ -69,7 +69,7 @@ func _use_cached_manifest(reason: String) -> void:
                 check_complete = true
                 using_cached_manifest = true
                 verification_failed_without_cache = false
-                _emit_check_result("Sin conexión: se utilizó la última verificación guardada.")
+                _emit_check_result("Sin conexión: se utilizó el último manifiesto válido guardado.")
                 return
     check_complete = true
     verification_failed_without_cache = true
