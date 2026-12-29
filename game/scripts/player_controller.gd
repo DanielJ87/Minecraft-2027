@@ -363,11 +363,10 @@ func _poll_gamepad(joy_id: int) -> void:
 				"attack": attack_target()
 				"eat": eat_food()
 				"armor": equip_armor()
+				"interact": interact_with_chest()
+				"inventory": _toggle_inventory()
+				"trade": trade_with_resident()
 				"portal": use_portal()
-		"interact": interact_with_chest()
-		"inventory": _toggle_inventory()
-		"interact": interact_with_chest()
-		"trade": trade_with_resident()
 		gamepad_buttons[action_name] = down
 
 func _haptic_feedback(duration_ms: int) -> void:
