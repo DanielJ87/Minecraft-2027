@@ -45,6 +45,10 @@ const RECIPES := [
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+const REMOTE_PLAYER_SCRIPT = preload("res://scripts/remote_player.gd")
+const NETWORK_SYNC_INTERVAL := 0.09
+var network_sync_timer := 0.0
+var remote_players: Dictionary = {}
 const WATER_KIND := 8
 var world_node: Node3D
 var touch_look_id := -1
@@ -105,8 +109,58 @@ func _ready() -> void:
 	_load_player_state()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_load_controls_config()
+	if multiplayer.peer_connected.is_connected(_on_remote_peer_connected) == false:
+		multiplayer.peer_connected.connect(_on_remote_peer_connected)
+	if multiplayer.peer_disconnected.is_connected(_on_remote_peer_disconnected) == false:
+		multiplayer.peer_disconnected.connect(_on_remote_peer_disconnected)
+	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+		call_deferred("_send_network_state")
 	if OS.has_feature("mobile"):
 		_create_mobile_hud()
+
+
+func _send_network_state() -> void:
+	if multiplayer.multiplayer_peer == null:
+		return
+	var peer_id := multiplayer.get_unique_id()
+	if multiplayer.is_server():
+		rpc("apply_remote_player_state", peer_id, global_position, rotation.y, head.rotation.x)
+	else:
+		rpc_id(1, "submit_player_state", global_position, rotation.y, head.rotation.x)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func submit_player_state(world_position: Vector3, yaw: float, pitch: float) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender_id := multiplayer.get_remote_sender_id()
+	if sender_id <= 1 or absf(world_position.x) > 10000.0 or absf(world_position.y) > 10000.0 or absf(world_position.z) > 10000.0:
+		return
+	rpc("apply_remote_player_state", sender_id, world_position, yaw, clampf(pitch, deg_to_rad(-85.0), deg_to_rad(85.0)))
+
+@rpc("authority", "call_remote", "unreliable")
+func apply_remote_player_state(peer_id: int, world_position: Vector3, yaw: float, pitch: float) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		return
+	var avatar: Node3D = remote_players.get(peer_id)
+	if avatar == null or not is_instance_valid(avatar):
+		avatar = REMOTE_PLAYER_SCRIPT.new() as Node3D
+		avatar.name = "RemotePlayer_" + str(peer_id)
+		get_parent().add_child(avatar)
+		remote_players[peer_id] = avatar
+		if avatar.has_method("set_network_state"):
+			avatar.global_position = world_position
+	avatar.call("set_network_state", world_position, yaw, pitch)
+
+func _on_remote_peer_connected(_peer_id: int) -> void:
+	if multiplayer.is_server():
+		_send_network_state()
+
+func _on_remote_peer_disconnected(peer_id: int) -> void:
+	if remote_players.has(peer_id):
+		var avatar: Node = remote_players[peer_id]
+		if is_instance_valid(avatar):
+			avatar.queue_free()
+		remote_players.erase(peer_id)
 
 func _apply_character_starting_gear() -> void:
 	var character := ConfigFile.new()
@@ -146,6 +200,11 @@ func _process(delta: float) -> void:
 	if player_autosave_timer >= PLAYER_AUTOSAVE_INTERVAL:
 		player_autosave_timer = 0.0
 		_save_player_state()
+	if multiplayer.multiplayer_peer != null:
+		network_sync_timer += delta
+		if network_sync_timer >= NETWORK_SYNC_INTERVAL:
+			network_sync_timer = 0.0
+			_send_network_state()
 
 func _exit_tree() -> void:
 	_save_player_state()
