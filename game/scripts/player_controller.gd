@@ -49,6 +49,9 @@ const REMOTE_PLAYER_SCRIPT = preload("res://scripts/remote_player.gd")
 const NETWORK_SYNC_INTERVAL := 0.09
 var network_sync_timer := 0.0
 var remote_players: Dictionary = {}
+var network_skin := "Media"
+var network_hair := "Corto"
+var network_outfit := "Azul"
 const WATER_KIND := 8
 var world_node: Node3D
 var touch_look_id := -1
@@ -107,6 +110,7 @@ func _ready() -> void:
 	_apply_character_starting_gear()
 	_load_chest_storage()
 	_load_player_state()
+	_load_network_appearance()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_load_controls_config()
 	if multiplayer.peer_connected.is_connected(_on_remote_peer_connected) == false:
@@ -119,26 +123,39 @@ func _ready() -> void:
 		_create_mobile_hud()
 
 
+func _load_network_appearance() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://character_2027.cfg") == OK:
+		network_skin = str(config.get_value("character", "skin", "Media"))
+		network_hair = str(config.get_value("character", "hair", "Corto"))
+		network_outfit = str(config.get_value("character", "outfit", "Azul"))
+
 func _send_network_state() -> void:
 	if multiplayer.multiplayer_peer == null:
 		return
 	var peer_id := multiplayer.get_unique_id()
 	if multiplayer.is_server():
-		rpc("apply_remote_player_state", peer_id, global_position, rotation.y, head.rotation.x)
+		rpc("apply_remote_player_state", peer_id, global_position, rotation.y, head.rotation.x, network_skin, network_hair, network_outfit)
 	else:
-		rpc_id(1, "submit_player_state", global_position, rotation.y, head.rotation.x)
+		rpc_id(1, "submit_player_state", global_position, rotation.y, head.rotation.x, network_skin, network_hair, network_outfit)
 
 @rpc("any_peer", "call_remote", "unreliable")
-func submit_player_state(world_position: Vector3, yaw: float, pitch: float) -> void:
+func submit_player_state(world_position: Vector3, yaw: float, pitch: float, skin: String, hair: String, outfit: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var sender_id := multiplayer.get_remote_sender_id()
 	if sender_id <= 1 or absf(world_position.x) > 10000.0 or absf(world_position.y) > 10000.0 or absf(world_position.z) > 10000.0:
 		return
-	rpc("apply_remote_player_state", sender_id, world_position, yaw, clampf(pitch, deg_to_rad(-85.0), deg_to_rad(85.0)))
+	if not ["Clara", "Media", "Morena", "Oscura"].has(skin):
+		skin = "Media"
+	if not ["Corto", "Largo", "Rizado", "Rapado"].has(hair):
+		hair = "Corto"
+	if not ["Azul", "Verde", "Rojo", "Negro", "Violeta"].has(outfit):
+		outfit = "Azul"
+	rpc("apply_remote_player_state", sender_id, world_position, yaw, clampf(pitch, deg_to_rad(-85.0), deg_to_rad(85.0)), skin, hair, outfit)
 
 @rpc("authority", "call_remote", "unreliable")
-func apply_remote_player_state(peer_id: int, world_position: Vector3, yaw: float, pitch: float) -> void:
+func apply_remote_player_state(peer_id: int, world_position: Vector3, yaw: float, pitch: float, skin: String, hair: String, outfit: String) -> void:
 	if peer_id == multiplayer.get_unique_id():
 		return
 	var avatar: Node3D = remote_players.get(peer_id)
@@ -147,8 +164,9 @@ func apply_remote_player_state(peer_id: int, world_position: Vector3, yaw: float
 		avatar.name = "RemotePlayer_" + str(peer_id)
 		get_parent().add_child(avatar)
 		remote_players[peer_id] = avatar
-		if avatar.has_method("set_network_state"):
-			avatar.global_position = world_position
+		avatar.global_position = world_position
+	if avatar.has_method("set_appearance"):
+		avatar.call("set_appearance", skin, hair, outfit)
 	avatar.call("set_network_state", world_position, yaw, pitch)
 
 func _on_remote_peer_connected(_peer_id: int) -> void:
