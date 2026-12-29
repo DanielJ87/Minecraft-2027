@@ -6,6 +6,7 @@ config/name="Mundos de Bloques 2027"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/description="Juego sandbox 3D de bloques, con contenido original."
+config/version="0.1.0"
 
 [display]
 window/size/viewport_width=1280
@@ -45,6 +46,7 @@ jump={
 [autoload]
 
 GoogleAuth="*res://scripts/google_auth.gd"
+UpdateManager="*res://scripts/update_manager.gd"
 
 [editor_plugins]
 
