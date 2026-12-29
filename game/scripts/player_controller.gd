@@ -13,6 +13,7 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var world_node: Node3D
 var touch_look_id := -1
 var last_touch_position := Vector2.ZERO
+var touch_start_position := Vector2.ZERO
 
 func _ready() -> void:
 	world_node = get_parent().get_node_or_null("World")
@@ -23,11 +24,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate_view(event.relative)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			break_or_place_block(false)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			break_or_place_block(true)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F5:
+		if world_node != null:
+			world_node.call("save_world")
 	elif event is InputEventScreenTouch:
 		if event.pressed and touch_look_id == -1:
 			touch_look_id = event.index
 			last_touch_position = event.position
+			touch_start_position = event.position
 		elif not event.pressed and event.index == touch_look_id:
+			if event.position.distance_to(touch_start_position) < 18.0:
+				break_or_place_block(false)
 			touch_look_id = -1
 	elif event is InputEventScreenDrag and event.index == touch_look_id:
 		var delta := event.position - last_touch_position
@@ -71,7 +83,7 @@ func break_or_place_block(place: bool) -> void:
 		point -= normal * 0.05
 	var cell := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
 	if place:
-		if global_position.distance_to(Vector3(cell) + Vector3.ONE * 0.5) > 2.0:
+		if global_position.distance_to(Vector3(cell) + Vector3.ONE * 0.5) > reach:
 			world_node.call("set_block", cell, 1)
 	else:
 		world_node.call("set_block", cell, 0)
