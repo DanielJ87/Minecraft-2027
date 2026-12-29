@@ -10,6 +10,11 @@ var page_content: VBoxContainer
 var status_label: Label
 var _update_required := false
 var _settings := ConfigFile.new()
+var _hotspots: Array[Dictionary] = []
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_layout_hotspots()
 
 func _ready() -> void:
 	_settings.load("user://settings.cfg")
@@ -21,17 +26,18 @@ func _ready() -> void:
 		_show_status("Comprobando actualizaciones…")
 
 func _build_hotspots() -> void:
-	# Coordenadas normalizadas sobre el arte original de 1646 x 941.
-	_add_hotspot("Jugar", Rect2(0.36, 0.34, 0.28, 0.095), _on_play_pressed)
-	_add_hotspot("Multijugador", Rect2(0.36, 0.45, 0.28, 0.095), _on_multiplayer_pressed)
-	_add_hotspot("Opciones", Rect2(0.36, 0.55, 0.28, 0.095), _on_options_pressed)
-	_add_hotspot("Logros", Rect2(0.36, 0.64, 0.28, 0.095), _on_achievements_pressed)
-	_add_hotspot("Salir", Rect2(0.36, 0.73, 0.28, 0.09), _on_exit_pressed)
-	_add_hotspot("Cuenta", Rect2(0.25, 0.83, 0.085, 0.13), _on_account_pressed)
-	_add_hotspot("Tienda", Rect2(0.35, 0.83, 0.09, 0.13), _on_store_pressed)
-	_add_hotspot("Premium", Rect2(0.45, 0.83, 0.10, 0.13), _on_premium_pressed)
-	_add_hotspot("Comunidad", Rect2(0.56, 0.83, 0.10, 0.13), _on_community_pressed)
-	_add_hotspot("Ayuda", Rect2(0.67, 0.83, 0.09, 0.13), _on_help_pressed)
+	# Coordenadas normalizadas sobre la imagen original de 1646 x 941.
+	# Se convierten a píxeles usando el rectángulo real de la imagen (sin recortes).
+	_add_hotspot("Jugar", Rect2(0.365, 0.347, 0.272, 0.094), _on_play_pressed)
+	_add_hotspot("Multijugador", Rect2(0.365, 0.447, 0.272, 0.091), _on_multiplayer_pressed)
+	_add_hotspot("Opciones", Rect2(0.365, 0.544, 0.272, 0.088), _on_options_pressed)
+	_add_hotspot("Logros", Rect2(0.365, 0.636, 0.272, 0.087), _on_achievements_pressed)
+	_add_hotspot("Salir", Rect2(0.365, 0.726, 0.272, 0.079), _on_exit_pressed)
+	_add_hotspot("Cuenta", Rect2(0.252, 0.829, 0.084, 0.119), _on_account_pressed)
+	_add_hotspot("Tienda", Rect2(0.350, 0.829, 0.086, 0.119), _on_store_pressed)
+	_add_hotspot("Premium", Rect2(0.452, 0.829, 0.094, 0.119), _on_premium_pressed)
+	_add_hotspot("Comunidad", Rect2(0.562, 0.829, 0.094, 0.119), _on_community_pressed)
+	_add_hotspot("Ayuda", Rect2(0.669, 0.829, 0.082, 0.119), _on_help_pressed)
 
 	page_layer = ColorRect.new()
 	page_layer.name = "PageLayer"
@@ -75,31 +81,40 @@ func _build_hotspots() -> void:
 func _add_hotspot(label: String, area: Rect2, callback: Callable) -> void:
 	var button := Button.new()
 	button.name = label
-	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.anchor_left = area.position.x
-	button.anchor_top = area.position.y
-	button.anchor_right = area.position.x + area.size.x
-	button.anchor_bottom = area.position.y + area.size.y
-	button.offset_left = 0
-	button.offset_top = 0
-	button.offset_right = 0
-	button.offset_bottom = 0
 	button.text = ""
 	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var normal := StyleBoxEmpty.new()
+	button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	var hover := StyleBoxFlat.new()
 	hover.bg_color = Color(1, 1, 1, 0.12)
 	hover.set_corner_radius_all(8)
 	var pressed := StyleBoxFlat.new()
 	pressed.bg_color = Color(0.6, 0.9, 0.3, 0.22)
 	pressed.set_corner_radius_all(8)
-	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("focus", normal)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	button.pressed.connect(callback)
 	add_child(button)
+	_hotspots.append({"button": button, "area": area})
+	_layout_hotspots()
+
+func _layout_hotspots() -> void:
+	if not is_node_ready() or background.texture == null:
+		return
+	var viewport_size := get_viewport_rect().size
+	var texture_size := background.texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return
+	# Debe coincidir con KEEP_ASPECT_CENTERED: imagen completa, sin recortar.
+	var scale_factor := minf(viewport_size.x / texture_size.x, viewport_size.y / texture_size.y)
+	var drawn_size := texture_size * scale_factor
+	var image_origin := (viewport_size - drawn_size) * 0.5
+	for item in _hotspots:
+		var area: Rect2 = item["area"]
+		var button: Button = item["button"]
+		button.position = image_origin + area.position * drawn_size
+		button.size = area.size * drawn_size
 
 func _show_status(message: String) -> void:
 	# Estado no intrusivo: no tapa los botones dibujados en el fondo.
