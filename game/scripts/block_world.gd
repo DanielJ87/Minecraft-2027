@@ -557,8 +557,12 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.34, 0.20, 0.13)
 	elif kind == 78:
 		base = Color(0.72, 0.91, 0.96)
-	elif kind == 79:
+	elif kind == 79 or kind == 81:
 		base = Color(0.52, 0.55, 0.59)
+	elif kind == 80:
+		base = Color(0.47, 0.29, 0.16)
+	elif kind == 82:
+		base = Color(0.24, 0.13, 0.09)
 	elif kind == 44:
 		base = Color(0.72, 0.78, 0.24)
 	elif kind == 45:
@@ -569,6 +573,25 @@ func _color_for(kind: int, face_index: int) -> Color:
 		return base.darkened(0.35)
 	return base.darkened(0.16)
 
+func _append_stair_geometry(cell: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	# Escalera fija: el tramo alto queda hacia -Z y el bajo hacia +Z.
+	_append_stair_box(cell, Vector3(0.5, 0.25, 0.5), Vector3(0.0, -0.25, 0.0), kind, vertices, normals, colors, indices, -1)
+	_append_stair_box(cell, Vector3(0.5, 0.25, 0.25), Vector3(0.0, 0.25, -0.25), kind, vertices, normals, colors, indices, 3)
+
+func _append_stair_box(cell: Vector3, half_size: Vector3, offset: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array, skipped_face: int) -> void:
+	for face_index in range(FACES.size()):
+		if face_index == skipped_face:
+			continue
+		var face: Array = FACES[face_index]
+		var normal := Vector3(face[0])
+		var start := vertices.size()
+		for corner in face[1]:
+			var local_corner: Vector3 = corner
+			vertices.append(cell + offset + Vector3(local_corner.x * half_size.x * 2.0, local_corner.y * half_size.y * 2.0, local_corner.z * half_size.z * 2.0))
+			normals.append(normal)
+			colors.append(_color_for(kind, face_index))
+		indices.append_array(PackedInt32Array([start, start+1, start+2, start, start+2, start+3]))
+
 func _rebuild_mesh() -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -577,6 +600,9 @@ func _rebuild_mesh() -> void:
 	for cell in blocks:
 		var kind: int = blocks[cell]
 		if kind == WATER_KIND:
+			continue
+		if kind >= 80 and kind <= 82:
+			_append_stair_geometry(Vector3(cell), kind, vertices, normals, colors, indices)
 			continue
 		for face_index in range(FACES.size()):
 			var face: Array = FACES[face_index]
@@ -766,7 +792,7 @@ func get_block(cell: Vector3i) -> int:
 	return int(blocks.get(cell, 0))
 
 func can_place_block(cell: Vector3i, kind: int) -> bool:
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 1 or kind > 79:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 1 or kind > 82:
 		return false
 	return not blocks.has(cell)
 
@@ -774,7 +800,7 @@ func set_block(cell: Vector3i, kind: int) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
 		return
 	var next_kind := maxi(0, kind)
-	if next_kind > 79:
+	if next_kind > 82:
 		return
 	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
 		rpc_id(1, "request_set_block", cell, next_kind)
@@ -798,7 +824,7 @@ func _apply_block_change(cell: Vector3i, kind: int) -> void:
 func request_set_block(cell: Vector3i, kind: int) -> void:
 	if not multiplayer.is_server():
 		return
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 79:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 82:
 		return
 	if cell.x < -WORLD_RADIUS - 64 or cell.x > WORLD_RADIUS + 64 or cell.z < -WORLD_RADIUS - 64 or cell.z > WORLD_RADIUS + 64:
 		return
@@ -807,7 +833,7 @@ func request_set_block(cell: Vector3i, kind: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func apply_remote_block(cell: Vector3i, kind: int) -> void:
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 79:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 82:
 		return
 	_apply_block_change(cell, kind)
 
