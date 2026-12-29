@@ -1,0 +1,13 @@
+# Firebase app configuration and Android signing material
+game/android/build/google-services.json
+**/google-services.json
+**/*.jks
+**/*.keystore
+android-auth-plugin/local.properties
+
+# Generated Android and Gradle outputs
+game/android/build/
+game/addons/M2027GoogleAuth/bin/
+android-auth-plugin/.gradle/
+android-auth-plugin/plugin/build/
+game/build/
