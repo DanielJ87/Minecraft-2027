@@ -11,6 +11,7 @@ var dimension_id := 0
 var portal_position := Vector3.ZERO
 
 var blocks: Dictionary = {}
+var block_rotations: Dictionary = {}
 var terrain_body: StaticBody3D
 var terrain_mesh: MeshInstance3D
 var water_surface: Node3D
@@ -586,28 +587,32 @@ func _color_for(kind: int, face_index: int) -> Color:
 		return base.darkened(0.35)
 	return base.darkened(0.16)
 
-func _append_door_geometry(cell: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	# Orientación almacenada por bloque para que la puerta conserve su dirección.
+func _append_door_geometry(cell: Vector3, kind: int, orientation: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
 	# Panel vertical y delgado. Cerrada: hoja sobre el plano X; abierta: gira 90 grados.
 	var half_size := Vector3(0.5, 0.5, 0.07)
 	if kind == 84:
 		half_size = Vector3(0.07, 0.5, 0.5)
-	_append_stair_box(cell, half_size, Vector3.ZERO, kind, vertices, normals, colors, indices, -1)
+	_append_stair_box(cell, half_size, Vector3.ZERO, kind, vertices, normals, colors, indices, -1, orientation)
 
-func _append_stair_geometry(cell: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+func _append_stair_geometry(cell: Vector3, kind: int, orientation: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
 	# Escalera fija: el tramo alto queda hacia -Z y el bajo hacia +Z.
-	_append_stair_box(cell, Vector3(0.5, 0.25, 0.5), Vector3(0.0, -0.25, 0.0), kind, vertices, normals, colors, indices, -1)
-	_append_stair_box(cell, Vector3(0.5, 0.25, 0.25), Vector3(0.0, 0.25, -0.25), kind, vertices, normals, colors, indices, 3)
+	_append_stair_box(cell, Vector3(0.5, 0.25, 0.5), Vector3(0.0, -0.25, 0.0), kind, vertices, normals, colors, indices, -1, orientation)
+	_append_stair_box(cell, Vector3(0.5, 0.25, 0.25), Vector3(0.0, 0.25, -0.25), kind, vertices, normals, colors, indices, 3, orientation)
 
-func _append_stair_box(cell: Vector3, half_size: Vector3, offset: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array, skipped_face: int) -> void:
+func _append_stair_box(cell: Vector3, half_size: Vector3, offset: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array, skipped_face: int, orientation: int = 0) -> void:
 	for face_index in range(FACES.size()):
 		if face_index == skipped_face:
 			continue
 		var face: Array = FACES[face_index]
-		var normal := Vector3(face[0])
+		var rotation_angle := float(posmodi(orientation, 4)) * PI * 0.5
+		var normal := Vector3(face[0]).rotated(Vector3.UP, rotation_angle)
+		var rotated_offset := offset.rotated(Vector3.UP, rotation_angle)
 		var start := vertices.size()
 		for corner in face[1]:
 			var local_corner: Vector3 = corner
-			vertices.append(cell + offset + Vector3(local_corner.x * half_size.x * 2.0, local_corner.y * half_size.y * 2.0, local_corner.z * half_size.z * 2.0))
+			var scaled_corner := Vector3(local_corner.x * half_size.x * 2.0, local_corner.y * half_size.y * 2.0, local_corner.z * half_size.z * 2.0)
+			vertices.append(cell + rotated_offset + scaled_corner.rotated(Vector3.UP, rotation_angle))
 			normals.append(normal)
 			colors.append(_color_for(kind, face_index))
 		indices.append_array(PackedInt32Array([start, start+1, start+2, start, start+2, start+3]))
@@ -625,11 +630,12 @@ func _rebuild_mesh() -> void:
 		var kind: int = blocks[cell]
 		if kind == WATER_KIND:
 			continue
+		var orientation := int(block_rotations.get(cell, 0))
 		if kind >= 80 and kind <= 82:
-			_append_stair_geometry(Vector3(cell), kind, vertices, normals, colors, indices)
+			_append_stair_geometry(Vector3(cell), kind, orientation, vertices, normals, colors, indices)
 			continue
 		if kind == 83 or kind == 84:
-			_append_door_geometry(Vector3(cell), kind, vertices, normals, colors, indices)
+			_append_door_geometry(Vector3(cell), kind, orientation, vertices, normals, colors, indices)
 			continue
 		var is_glass := kind == 73 or kind == 78
 		for face_index in range(FACES.size()):
@@ -844,46 +850,55 @@ func can_place_block(cell: Vector3i, kind: int) -> bool:
 		return false
 	return not blocks.has(cell)
 
-func set_block(cell: Vector3i, kind: int) -> void:
+func set_block(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
 		return
 	var next_kind := maxi(0, kind)
+	var next_orientation := posmodi(orientation, 4)
 	if next_kind > 84:
 		return
 	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
-		rpc_id(1, "request_set_block", cell, next_kind)
+		rpc_id(1, "request_set_block", cell, next_kind, next_orientation)
 		return
-	_apply_block_change(cell, next_kind)
+	_apply_block_change(cell, next_kind, next_orientation)
 	if multiplayer.multiplayer_peer != null and multiplayer.is_server():
-		rpc("apply_remote_block", cell, next_kind)
+		rpc("apply_remote_block", cell, next_kind, next_orientation)
 
-func _apply_block_change(cell: Vector3i, kind: int) -> void:
+func _apply_block_change(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 	var previous_kind := int(blocks.get(cell, 0))
-	if previous_kind == kind:
+	var previous_orientation := int(block_rotations.get(cell, 0))
+	var next_orientation := posmodi(orientation, 4)
+	if previous_kind == kind and (kind < 80 or previous_orientation == next_orientation):
 		return
 	if kind == 0:
 		blocks.erase(cell)
+		block_rotations.erase(cell)
 	else:
 		blocks[cell] = kind
+		if kind >= 80 and kind <= 84:
+			block_rotations[cell] = next_orientation
+		else:
+			block_rotations.erase(cell)
 	world_dirty = true
 	_schedule_mesh_rebuild()
 
 @rpc("any_peer", "call_remote", "reliable")
-func request_set_block(cell: Vector3i, kind: int) -> void:
+func request_set_block(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 	if not multiplayer.is_server():
 		return
 	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 84:
 		return
 	if cell.x < -WORLD_RADIUS - 64 or cell.x > WORLD_RADIUS + 64 or cell.z < -WORLD_RADIUS - 64 or cell.z > WORLD_RADIUS + 64:
 		return
-	_apply_block_change(cell, kind)
-	rpc("apply_remote_block", cell, kind)
+	var safe_orientation := posmodi(orientation, 4)
+	_apply_block_change(cell, kind, safe_orientation)
+	rpc("apply_remote_block", cell, kind, safe_orientation)
 
 @rpc("authority", "call_remote", "reliable")
-func apply_remote_block(cell: Vector3i, kind: int) -> void:
+func apply_remote_block(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 84:
 		return
-	_apply_block_change(cell, kind)
+	_apply_block_change(cell, kind, posmodi(orientation, 4))
 
 func _on_network_peer_connected(peer_id: int) -> void:
 	_send_world_snapshot(peer_id)
@@ -897,7 +912,7 @@ func request_world_snapshot() -> void:
 func _send_world_snapshot(peer_id: int) -> void:
 	var entries: Array = []
 	for cell in blocks.keys():
-		entries.append([cell.x, cell.y, cell.z, int(blocks[cell])])
+		entries.append([cell.x, cell.y, cell.z, int(blocks[cell]), int(block_rotations.get(cell, 0))])
 	const CHUNK_SIZE := 128
 	if entries.is_empty():
 		rpc_id(peer_id, "receive_world_snapshot", [], true)
@@ -914,11 +929,14 @@ func receive_world_snapshot(chunk: Array, final_chunk: bool) -> void:
 		blocks.clear()
 		_snapshot_started = true
 	for entry in chunk:
-		if entry is Array and entry.size() == 4:
+		if entry is Array and (entry.size() == 4 or entry.size() == 5):
 			var cell := Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))
 			var kind := int(entry[3])
+			var orientation := posmodi(int(entry[4]), 4) if entry.size() >= 5 else 0
 			if cell.y >= MIN_Y and cell.y <= MAX_Y and kind > 0 and kind <= 84:
 				blocks[cell] = kind
+				if kind >= 80 and kind <= 84 and orientation != 0:
+					block_rotations[cell] = orientation
 	if final_chunk:
 		_snapshot_started = false
 		world_dirty = true
@@ -940,7 +958,7 @@ func save_world() -> bool:
 	# o se interrumpe el almacenamiento durante un guardado.
 	var entries: Array = []
 	for cell in blocks:
-		entries.append([cell.x, cell.y, cell.z, blocks[cell]])
+		entries.append([cell.x, cell.y, cell.z, blocks[cell], int(block_rotations.get(cell, 0))])
 	var target_path := _dimension_save_path()
 	var temporary_path := target_path + ".tmp"
 	var backup_path := target_path + ".bak"
@@ -997,9 +1015,16 @@ func load_world() -> bool:
 	if parsed == null:
 		return false
 	blocks.clear()
+	block_rotations.clear()
 	for entry in parsed["blocks"]:
-		if entry is Array and entry.size() == 4:
-			blocks[Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))] = int(entry[3])
+		if entry is Array and (entry.size() == 4 or entry.size() == 5):
+			var cell := Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))
+			var kind := int(entry[3])
+			blocks[cell] = kind
+			if entry.size() >= 5 and kind >= 80 and kind <= 84:
+				var orientation := posmodi(int(entry[4]), 4)
+				if orientation != 0:
+					block_rotations[cell] = orientation
 	if dimension_id == 0 and not bool(parsed.get("dungeon_generated", false)):
 		_build_underground_dungeon()
 		dungeon_generation_applied = true
