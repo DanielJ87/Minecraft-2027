@@ -154,6 +154,25 @@ func _build_initial_world() -> void:
 			blocks[cell] = 25
 		elif ore_roll > 0.985:
 			blocks[cell] = 24
+	# Ruinas subterráneas poco frecuentes con cámaras y cofres antiguos.
+	for rx in range(-WORLD_RADIUS + 7, WORLD_RADIUS - 7, 15):
+		for rz in range(-WORLD_RADIUS + 7, WORLD_RADIUS - 7, 15):
+			var ruin_roll := abs(sin(float(rx * 37 + rz * 91) * 0.071))
+			if ruin_roll < 0.72:
+				continue
+			var floor_y := MIN_Y + 3 + int(abs(cos(float(rx * 13 - rz * 19) * 0.11)) * 3.0)
+			var center := Vector3i(rx, floor_y, rz)
+			for dx in range(-3, 4):
+				for dz in range(-3, 4):
+					for dy in range(0, 4):
+						var edge := abs(dx) == 3 or abs(dz) == 3 or dy == 0 or dy == 3
+						var cell := center + Vector3i(dx, dy, dz)
+						if edge:
+						blocks[cell] = 3
+					else:
+						blocks.erase(cell)
+			blocks[center + Vector3i(0, 1, 0)] = 40
+			blocks[center + Vector3i(2, 1, 2)] = 29
 	for x in range(-WORLD_RADIUS, WORLD_RADIUS):
 		for z in range(-WORLD_RADIUS, WORLD_RADIUS):
 			var ground_height := _height_at(x, z)
@@ -221,6 +240,8 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.20, 0.82, 0.90)
 	elif kind == 29:
 		base = Color(0.30, 0.31, 0.34)
+	elif kind == 40:
+		base = Color(0.48, 0.25, 0.09)
 	if face_index == 2:
 		return base
 	if face_index == 3:
