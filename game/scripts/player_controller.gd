@@ -10,8 +10,8 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
@@ -19,7 +19,10 @@ const RECIPES := [
 	{"name": "4 ladrillos de piedra", "needs": {3: 4}, "output": 10, "amount": 4},
 	{"name": "Mesa de trabajo", "needs": {9: 4}, "output": 12, "amount": 1},
 	{"name": "Espada de madera", "needs": {9: 2, 11: 1}, "output": 14, "amount": 1},
-	{"name": "Espada de piedra", "needs": {3: 2, 11: 1}, "output": 15, "amount": 1}
+	{"name": "Espada de piedra", "needs": {3: 2, 11: 1}, "output": 15, "amount": 1},
+	{"name": "Casco de cuero", "needs": {16: 5}, "output": 17, "amount": 1},
+	{"name": "Pechera de cuero", "needs": {16: 8}, "output": 18, "amount": 1},
+	{"name": "Botas de cuero", "needs": {16: 4}, "output": 19, "amount": 1}
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -38,6 +41,8 @@ var health := 20
 const MAX_HEALTH := 20
 var damage_cooldown := 0.0
 var attack_cooldown := 0.0
+var armor_points := 0
+var armor_label: Label
 const ATTACK_DAMAGE := 4
 const ATTACK_RANGE := 3.2
 var recipe_label: Label
@@ -132,6 +137,7 @@ func _create_mobile_hud() -> void:
 	_add_action_button(actions, "PONER", Vector2(98, 72), Vector2(88, 54), "place")
 	_add_action_button(actions, "ATACAR", Vector2(48, 140), Vector2(96, 54), "attack")
 	_add_action_button(actions, "COMER", Vector2(-4, 140), Vector2(48, 54), "eat")
+	_add_action_button(actions, "EQUIPAR", Vector2(-4, 78), Vector2(88, 54), "armor")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
@@ -304,7 +310,7 @@ func _load_controls_config() -> void:
 			button_layouts = saved_layouts
 
 func _poll_gamepad(joy_id: int) -> void:
-	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER}
+	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER, "armor": JOY_BUTTON_DPAD_UP}
 	for action_name in buttons:
 		var down := Input.is_joy_button_pressed(joy_id, int(buttons[action_name]))
 		if down and not bool(gamepad_buttons.get(action_name, false)):
@@ -316,6 +322,7 @@ func _poll_gamepad(joy_id: int) -> void:
 				"save": _save_game()
 				"attack": attack_target()
 				"eat": eat_food()
+				"armor": equip_armor()
 		gamepad_buttons[action_name] = down
 
 func _haptic_feedback(duration_ms: int) -> void:
@@ -367,6 +374,7 @@ func _run_mobile_action(action: String) -> void:
 		"craft": _craft_selected_recipe()
 		"attack": attack_target()
 		"eat": eat_food()
+		"armor": equip_armor()
 
 func _select_next_block() -> void:
 	var current_index := PLACEABLE_BLOCKS.find(selected_block_kind)
@@ -453,6 +461,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		attack_target()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_E:
 		eat_food()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_G:
+		equip_armor()
 	elif event is InputEventScreenTouch:
 		if event.pressed and joystick_base != null and joystick_base.get_global_rect().grow(24).has_point(event.position) and joystick_touch_id == -1:
 			joystick_touch_id = event.index
@@ -570,6 +580,18 @@ func add_item(item_id: int, amount: int) -> void:
 	_save_inventory()
 	_update_inventory_hud()
 
+func equip_armor() -> void:
+	var equipped := false
+	for item_id in [17, 18, 19]:
+		if inventory.size() > item_id and inventory[item_id] > 0:
+			inventory[item_id] -= 1
+			armor_points += 2 if item_id == 17 else (4 if item_id == 18 else 1)
+			equipped = true
+	if equipped:
+		_save_inventory()
+		_update_inventory_hud()
+		_update_health_hud()
+
 func eat_food() -> void:
 	if inventory.size() <= 13 or inventory[13] <= 0 or health >= MAX_HEALTH:
 		return
@@ -606,12 +628,13 @@ func attack_target() -> void:
 
 func _update_health_hud() -> void:
 	if health_label != null:
-		health_label.text = "Vida: " + str(health) + "/" + str(MAX_HEALTH)
+		health_label.text = "Vida: " + str(health) + "/" + str(MAX_HEALTH) + "  |  Armadura: " + str(armor_points)
 
 func take_damage(amount: int) -> void:
 	if damage_cooldown > 0.0 or health <= 0:
 		return
-	health = maxi(0, health - maxi(1, amount))
+	var reduced_damage := maxi(1, amount - int(ceil(float(armor_points) * 0.18)))
+	health = maxi(0, health - reduced_damage)
 	damage_cooldown = 1.0
 	_update_health_hud()
 	if health <= 0:
