@@ -22,7 +22,7 @@ texture = preload("res://assets/menu_bg.jpg")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="MenuPanel" type="PanelContainer" parent="."]
+[node name="MenuPanel" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
