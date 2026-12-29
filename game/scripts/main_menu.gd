@@ -39,6 +39,11 @@ func _ready() -> void:
 func _on_update_check_finished(required: bool, message: String) -> void:
     _update_checked = true
     _update_required = required
+    if UpdateManager.verification_failed_without_cache:
+        status_label.text = message
+        play_button.disabled = true
+        update_button.visible = false
+        return
     update_button.visible = required
     update_button.disabled = UpdateManager.package_url.is_empty()
     if required:
@@ -74,7 +79,7 @@ func _on_auth_state_changed(signed_in: bool, user_data: Dictionary) -> void:
     _refresh_play_access()
 
 func _refresh_play_access() -> void:
-    if not _update_checked or _update_required:
+    if not _update_checked or _update_required or UpdateManager.verification_failed_without_cache:
         play_button.disabled = true
         return
     if _android_login_required:
