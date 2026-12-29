@@ -286,7 +286,7 @@ func _add_creator_option(caption: String, key: String, choices: Array, fallback:
 func _confirm_character() -> void:
 	for key in _creator_controls:
 		var selector: OptionButton = _creator_controls[key]
-		_character_config.set_value("character", key, selector.get_item_text(selector.selected))
+		_character_config.set_value("character", key, selector.get_item_text(selector.get_selected()))
 	var save_error := _character_config.save(CHARACTER_CONFIG_PATH)
 	if save_error != OK:
 		_open_page("NO SE PUDO GUARDAR", "No se pudo guardar tu personaje. Código: " + str(save_error))
