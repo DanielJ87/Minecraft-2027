@@ -49,8 +49,13 @@ Quedan fuera de alcance el chat por proximidad, los canales sociales externos y 
 4. Probar reconexión, desconexión, cambio de sala, permisos denegados, latencia y consumo de datos en Android y PC.
 5. Habilitar el acceso desde el menú solo cuando los servicios estén configurados y disponibles.
 
-## Estado actual
-Este documento registra el alcance y la arquitectura aprobados. **El chat de texto y el chat de voz todavía no están implementados ni conectados a servidores.** El botón MULTIJUGADOR existente solo muestra un mensaje de desarrollo. No presentar esta documentación como una función operativa ni exportar una APK afirmando que ya dispone de chat en línea.
+## Estado de implementación (primera etapa)
+- Se agregó una interfaz de chat de texto a la escena de partida y un cliente WebSocket que exige token de identidad, sala y UID antes de enviar mensajes.
+- Se agregó un servicio Node.js con verificación de Firebase ID token, separación por salas, límite de 300 caracteres, límite de frecuencia, lista de bloqueos aplicada por el servidor y un relay de señalización reservado para WebRTC.
+- Se agregaron controles de silenciar y bloquear por jugador. Las listas se guardan localmente; el bloqueo se envía al servidor para filtrar mensajes de esa sesión.
+- Se agregaron pruebas automatizadas de autenticación, aislamiento de salas, bloqueo y longitud de mensajes, ejecutadas por GitHub Actions.
+- **Todavía no está listo para uso público:** falta conectar el cliente a una sesión Google/Firebase real y al sistema de salas/partidas del juego, desplegar el servicio con credenciales Firebase seguras y probar dos dispositivos reales.
+- **El chat de voz todavía no transmite audio.** El servidor solo reserva el canal de señalización; falta integrar y probar un plugin WebRTC compatible con Godot Android, captura/reproducción de audio, permiso de micrófono y servicio TURN. El botón permanece deshabilitado. No se debe presentar la señalización como una llamada funcional.
 
 ## Requisitos para activar el servicio
 Antes de pruebas públicas hacen falta un backend desplegado, dominio/endpoint seguro, gestión de salas, verificación de identidad, infraestructura de voz con TURN/relay y pruebas reales entre dispositivos. Cualquier servicio pago requiere autorización previa.
