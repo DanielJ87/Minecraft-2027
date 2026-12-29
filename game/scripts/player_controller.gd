@@ -618,7 +618,11 @@ func break_or_place_block(place: bool) -> void:
 		mining_target = Vector3i(2147483647, 2147483647, 2147483647)
 		mining_hits = 0
 		_haptic_feedback(28)
-		inventory[mined_kind] += 1
+		if mined_kind == 44:
+			inventory[41] += 2
+			print("Cosechaste 2 trigos.")
+		else:
+			inventory[mined_kind] += 1
 		_save_inventory()
 		_update_inventory_hud()
 
