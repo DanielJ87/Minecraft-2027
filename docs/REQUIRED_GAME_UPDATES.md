@@ -20,7 +20,8 @@ Cada vez que se publique una actualización nueva del juego, el cliente debe exi
 - Nunca borrar mundos, perfil Google/Firebase, inventario ni configuraciones al actualizar. Ejecutar migraciones de datos versionadas y hacer copia de seguridad antes de cambios incompatibles.
 - Reanudar descargas interrumpidas y permitir elegir Wi-Fi o datos móviles; la obligación de actualizar no debe provocar descargas parciales ni corrupción.
 - Registrar el estado de actualización localmente: versión instalada, paquete validado, descarga pendiente y último manifiesto válido.
-- Si no hay Internet, permitir el modo offline solo cuando el último manifiesto verificado indique que la versión instalada sigue siendo válida. Si el cliente ya sabe que existe una actualización obligatoria, bloquear el juego hasta actualizar.
+- Si no hay Internet, permitir el modo offline solo cuando exista un manifiesto previamente aceptado por validación de estructura y contenido, y este indique que la versión instalada sigue siendo válida. Si el cliente ya sabe que existe una actualización obligatoria, bloquear el juego hasta actualizar.
+- La caché local del manifiesto no equivale a una verificación criptográfica: hasta incorporar firma digital, debe tratarse como una medida provisional, no como prueba de autenticidad.
 - No descargar ni ejecutar código arbitrario como si fuera un paquete de recursos. Los paquetes dentro del juego deben limitarse a formatos de contenido permitidos y validados.
 
 ## Distribución Android
@@ -46,8 +47,10 @@ Cada vez que se publique una actualización nueva del juego, el cliente debe exi
 
 ## Estado de implementación (parcial)
 - Implementado en Godot: autoload `UpdateManager`, consulta HTTPS al manifiesto remoto de GitHub, lectura de versión instalada, comparación semántica de versiones y señal de actualización obligatoria.
+- Implementado parcialmente: caché local `user://last_valid_update_manifest.json` del último manifiesto que superó las validaciones de formato y campos. Si falla la consulta online, el juego puede usar esa caché para decidir si la versión instalada sigue admitida.
+- Límite importante: la caché y el manifiesto todavía no tienen firma criptográfica ni autenticación independiente del transporte HTTPS; no deben describirse como criptográficamente verificados.
 - Implementado en el menú: agrega el botón de actualización y bloquea JUGAR cuando el manifiesto indica una actualización obligatoria.
 - Publicado un manifiesto inicial en `updates/manifest.json` con versión 0.1.0 y sin actualización pendiente.
 - El botón abre el enlace de descarga configurado en el manifiesto. Todavía no descarga ni instala la APK dentro del juego.
-- Pendiente: firma/verificación criptográfica del manifiesto, caché del último manifiesto válido para modo offline, descarga con reanudación, verificación SHA-256, flujo nativo Android para abrir el instalador, paquetes de contenido y pruebas reales de actualización conservando los mundos.
+- Pendiente: firma/verificación criptográfica del manifiesto y protección contra manipulación de la caché; descarga con reanudación; verificación SHA-256 y firma del paquete; flujo nativo Android para descargar/abrir el instalador; paquetes de contenido; integración con Play In-App Updates si se distribuye por Google Play; y pruebas reales de actualización conservando los mundos.
 - No presentar el actualizador como completo ni la APK como actualizable hasta que estas etapas estén terminadas y probadas.
