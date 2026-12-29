@@ -39,6 +39,7 @@ var joystick_radius := 39.0
 var gamepad_buttons: Dictionary = {}
 var joystick_scale := 1.0
 var controls_opacity := 0.88
+var joystick_offset := Vector2.ZERO
 var controls_settings: AcceptDialog
 const CONTROLS_CONFIG := "user://controls_2027.cfg"
 
@@ -144,7 +145,7 @@ func _create_virtual_joystick(layer: CanvasLayer) -> void:
 	joystick_base = Panel.new()
 	joystick_base.name = "VirtualJoystick"
 	joystick_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	joystick_base.position = Vector2(30, -190)
+	joystick_base.position = Vector2(30, -190) + joystick_offset
 	joystick_base.size = Vector2(132, 132) * joystick_scale
 	joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var base_style := StyleBoxFlat.new()
@@ -203,6 +204,26 @@ func _open_controls_settings() -> void:
 		var opacity_text := Label.new()
 		opacity_text.text = "Transparencia"
 		panel.add_child(opacity_text)
+		var x_text := Label.new()
+		x_text.text = "Posición horizontal del joystick"
+		panel.add_child(x_text)
+		var x_slider := HSlider.new()
+		x_slider.min_value = -100
+		x_slider.max_value = 100
+		x_slider.step = 5
+		x_slider.value = joystick_offset.x
+		panel.add_child(x_slider)
+		x_slider.value_changed.connect(_set_joystick_x)
+		var y_text := Label.new()
+		y_text.text = "Posición vertical del joystick"
+		panel.add_child(y_text)
+		var y_slider := HSlider.new()
+		y_slider.min_value = -100
+		y_slider.max_value = 100
+		y_slider.step = 5
+		y_slider.value = joystick_offset.y
+		panel.add_child(y_slider)
+		y_slider.value_changed.connect(_set_joystick_y)
 		var opacity_slider := HSlider.new()
 		opacity_slider.min_value = 0.3
 		opacity_slider.max_value = 1.0
@@ -222,6 +243,18 @@ func _set_joystick_scale(value: float) -> void:
 		joystick_radius = 39.0 * value
 	_save_controls_config()
 
+func _set_joystick_x(value: float) -> void:
+	joystick_offset.x = value
+	if joystick_base != null:
+		joystick_base.position.x = 30.0 + value
+	_save_controls_config()
+
+func _set_joystick_y(value: float) -> void:
+	joystick_offset.y = value
+	if joystick_base != null:
+		joystick_base.position.y = -190.0 + value
+	_save_controls_config()
+
 func _set_controls_opacity(value: float) -> void:
 	controls_opacity = value
 	for control in get_tree().get_nodes_in_group("mobile_control_buttons"):
@@ -232,6 +265,8 @@ func _save_controls_config() -> void:
 	var config := ConfigFile.new()
 	config.set_value("controls", "joystick_scale", joystick_scale)
 	config.set_value("controls", "opacity", controls_opacity)
+	config.set_value("controls", "joystick_x", joystick_offset.x)
+	config.set_value("controls", "joystick_y", joystick_offset.y)
 	config.save(CONTROLS_CONFIG)
 
 func _load_controls_config() -> void:
@@ -239,6 +274,7 @@ func _load_controls_config() -> void:
 	if config.load(CONTROLS_CONFIG) == OK:
 		joystick_scale = clampf(float(config.get_value("controls", "joystick_scale", 1.0)), 0.75, 1.4)
 		controls_opacity = clampf(float(config.get_value("controls", "opacity", 0.88)), 0.3, 1.0)
+		joystick_offset = Vector2(float(config.get_value("controls", "joystick_x", 0.0)), float(config.get_value("controls", "joystick_y", 0.0)))
 
 func _poll_gamepad(joy_id: int) -> void:
 	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START}
@@ -355,17 +391,27 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_C:
 		_craft_selected_recipe()
 	elif event is InputEventScreenTouch:
-		if event.pressed and touch_look_id == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
+		if event.pressed and joystick_base != null and joystick_base.get_global_rect().grow(24).has_point(event.position) and joystick_touch_id == -1:
+			joystick_touch_id = event.index
+			_update_virtual_joystick(event.position)
+		elif event.pressed and touch_look_id == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
 			touch_look_id = event.index
 			last_touch_position = event.position
-		elif not event.pressed and event.index == touch_look_id:
-			touch_look_id = -1
-	elif event is InputEventScreenDrag and event.index == touch_look_id:
-		var drag_event := event as InputEventScreenDrag
-		var drag_delta: Vector2 = drag_event.position - last_touch_position
-		last_touch_position = drag_event.position
-		_rotate_view(drag_delta)
-
+		elif not event.pressed:
+			if event.index == joystick_touch_id:
+				joystick_touch_id = -1
+				mobile_move = Vector2.ZERO
+				joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
+			if event.index == touch_look_id:
+				touch_look_id = -1
+	elif event is InputEventScreenDrag:
+		if event.index == joystick_touch_id:
+			_update_virtual_joystick(event.position)
+		elif event.index == touch_look_id:
+			var drag_event := event as InputEventScreenDrag
+			var drag_delta: Vector2 = drag_event.position - last_touch_position
+			last_touch_position = event.position
+			_rotate_view(drag_delta)
 func _rotate_view(delta: Vector2) -> void:
 	rotate_y(-delta.x * mouse_sensitivity)
 	head.rotate_x(-delta.y * mouse_sensitivity)
