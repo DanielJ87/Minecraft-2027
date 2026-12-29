@@ -4,11 +4,14 @@ class_name VoxelWorld
 const WORLD_RADIUS := 24
 const MIN_Y := -4
 const MAX_Y := 18
+const WATER_LEVEL := 2
+const WATER_KIND := 8
 const SAVE_PATH := "user://world_2027.json"
 
 var blocks: Dictionary = {}
 var terrain_body: StaticBody3D
 var terrain_mesh: MeshInstance3D
+var water_surface: Node3D
 var terrain_material := StandardMaterial3D.new()
 var cave_noise := FastNoiseLite.new()
 
@@ -71,6 +74,14 @@ func _build_initial_world() -> void:
 			carved.append(cell)
 	for cell in carved:
 		blocks.erase(cell)
+	for x in range(-WORLD_RADIUS, WORLD_RADIUS):
+		for z in range(-WORLD_RADIUS, WORLD_RADIUS):
+			var ground_height := _height_at(x, z)
+			if ground_height < WATER_LEVEL:
+				for y in range(ground_height + 1, WATER_LEVEL + 1):
+					var water_cell := Vector3i(x, y, z)
+					if not blocks.has(water_cell):
+						blocks[water_cell] = WATER_KIND
 
 func _tree_roll(x: int, z: int) -> float:
 	return abs(sin(float(x * 127 + z * 311) * 0.173) * cos(float(x * 53 - z * 97) * 0.119))
@@ -93,6 +104,10 @@ func _create_terrain_nodes() -> void:
 	terrain_mesh.name = "TerrainMesh"
 	terrain_mesh.material_override = terrain_material
 	terrain_body.add_child(terrain_mesh)
+	water_surface = Node3D.new()
+	water_surface.name = "WaterSurface"
+	water_surface.set_script(load("res://scripts/water_surface.gd"))
+	add_child(water_surface)
 
 func _color_for(kind: int, face_index: int) -> Color:
 	var base := Color(0.30, 0.66, 0.22)
@@ -121,6 +136,8 @@ func _rebuild_mesh() -> void:
 	var indices := PackedInt32Array()
 	for cell in blocks:
 		var kind: int = blocks[cell]
+		if kind == WATER_KIND:
+			continue
 		for face_index in range(FACES.size()):
 			var face: Array = FACES[face_index]
 			var normal: Vector3i = face[0]
@@ -142,6 +159,8 @@ func _rebuild_mesh() -> void:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	terrain_mesh.mesh = mesh
+	if water_surface != null:
+		water_surface.call("rebuild", blocks, WATER_KIND)
 	for child in terrain_body.get_children():
 		if child is CollisionShape3D:
 			child.queue_free()
