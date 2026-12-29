@@ -41,6 +41,9 @@ var joystick_scale := 1.0
 var controls_opacity := 0.88
 var joystick_offset := Vector2.ZERO
 var controls_settings: AcceptDialog
+var edit_controls_mode := false
+var button_layouts: Dictionary = {}
+var active_button_drags: Dictionary = {}
 const CONTROLS_CONFIG := "user://controls_2027.cfg"
 
 func _ready() -> void:
@@ -134,11 +137,14 @@ func _add_action_button(parent: Control, label_text: String, pos: Vector2, butto
 	var button := Button.new()
 	button.text = label_text
 	button.position = pos
+	if button_layouts.has(action):
+		button.position = button_layouts[action]
 	button.size = button_size
 	button.focus_mode = Control.FOCUS_NONE
 	button.modulate = Color(1, 1, 1, controls_opacity)
 	button.add_to_group("mobile_control_buttons")
 	parent.add_child(button)
+	button.gui_input.connect(func(event: InputEvent): _handle_button_layout_input(button, action, event))
 	button.pressed.connect(func(): _run_mobile_action(action))
 
 func _create_virtual_joystick(layer: CanvasLayer) -> void:
@@ -201,6 +207,11 @@ func _open_controls_settings() -> void:
 		size_slider.value = joystick_scale
 		panel.add_child(size_slider)
 		size_slider.value_changed.connect(_set_joystick_scale)
+		var edit_toggle := CheckButton.new()
+		edit_toggle.text = "Permitir mover botones individualmente"
+		edit_toggle.button_pressed = edit_controls_mode
+		panel.add_child(edit_toggle)
+		edit_toggle.toggled.connect(_set_edit_controls_mode)
 		var opacity_text := Label.new()
 		opacity_text.text = "Transparencia"
 		panel.add_child(opacity_text)
@@ -267,6 +278,7 @@ func _save_controls_config() -> void:
 	config.set_value("controls", "opacity", controls_opacity)
 	config.set_value("controls", "joystick_x", joystick_offset.x)
 	config.set_value("controls", "joystick_y", joystick_offset.y)
+	config.set_value("controls", "button_layouts", button_layouts)
 	config.save(CONTROLS_CONFIG)
 
 func _load_controls_config() -> void:
@@ -275,6 +287,9 @@ func _load_controls_config() -> void:
 		joystick_scale = clampf(float(config.get_value("controls", "joystick_scale", 1.0)), 0.75, 1.4)
 		controls_opacity = clampf(float(config.get_value("controls", "opacity", 0.88)), 0.3, 1.0)
 		joystick_offset = Vector2(float(config.get_value("controls", "joystick_x", 0.0)), float(config.get_value("controls", "joystick_y", 0.0)))
+		var saved_layouts: Variant = config.get_value("controls", "button_layouts", {})
+		if saved_layouts is Dictionary:
+			button_layouts = saved_layouts
 
 func _poll_gamepad(joy_id: int) -> void:
 	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START}
@@ -299,7 +314,35 @@ func _set_mobile_direction(direction: String, pressed: bool) -> void:
 		"left": mobile_move.x = -1.0 if pressed else 0.0
 		"right": mobile_move.x = 1.0 if pressed else 0.0
 
+func _set_edit_controls_mode(enabled: bool) -> void:
+	edit_controls_mode = enabled
+	active_button_drags.clear()
+	if enabled:
+		print("Edición de controles: arrastrá cada botón a la posición deseada.")
+	else:
+		_save_controls_config()
+		print("Distribución de controles guardada.")
+
+func _handle_button_layout_input(button: Button, action: String, event: InputEvent) -> void:
+	if not edit_controls_mode:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			active_button_drags[event.index] = action
+			button.modulate = Color(1.0, 0.85, 0.45, controls_opacity)
+		else:
+			if active_button_drags.get(event.index, "") == action:
+				active_button_drags.erase(event.index)
+				button.modulate = Color(1, 1, 1, controls_opacity)
+				button_layouts[action] = button.position
+				_save_controls_config()
+	elif event is InputEventScreenDrag and active_button_drags.get(event.index, "") == action:
+		button.position += event.relative
+		button_layouts[action] = button.position
+
 func _run_mobile_action(action: String) -> void:
+	if edit_controls_mode:
+		return
 	match action:
 		"jump": mobile_jump = true
 		"break": break_or_place_block(false)
