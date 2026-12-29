@@ -429,6 +429,13 @@ func _build_village_house(origin: Vector3i) -> void:
 					continue
 				blocks[origin + Vector3i(x, y, z)] = 4 if y == 1 else 9
 			blocks[origin + Vector3i(x, 4, z)] = 9
+	# Completa el techo para que el interior quede protegido de la lluvia.
+	for roof_x in range(1, 4):
+		for roof_z in range(1, 4):
+			blocks[origin + Vector3i(roof_x, 4, roof_z)] = 9
+	# Chimenea de piedra en la esquina trasera de la vivienda.
+	for chimney_y in range(5, 8):
+		blocks[origin + Vector3i(4, chimney_y, 4)] = 10
 	# Ventanas laterales con vidrio transparente en las casas nuevas de las aldeas.
 	for window_cell in [Vector3i(0, 2, 2), Vector3i(4, 2, 2)]:
 		blocks[origin + window_cell] = 73
