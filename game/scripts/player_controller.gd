@@ -129,7 +129,7 @@ func _ready() -> void:
 	_load_network_appearance()
 	_create_local_player_visual()
 	camera.position = Vector3(0.0, 0.15, 4.5)
-	camera.rotation.x = deg_to_rad(-12.0)
+	camera.rotation.x = deg_to_rad(10.0)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_load_controls_config()
 	if multiplayer.peer_connected.is_connected(_on_remote_peer_connected) == false:
