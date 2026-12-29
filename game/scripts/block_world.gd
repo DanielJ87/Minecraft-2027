@@ -42,25 +42,28 @@ func _ready() -> void:
 	terrain_material.vertex_color_use_as_albedo = true
 	terrain_material.roughness = 1.0
 	_create_terrain_nodes()
-	if not load_world():
-		_build_initial_world()
-		_build_dimension_fortress()
+	var network_client := multiplayer.multiplayer_peer != null and not multiplayer.is_server()
+	if network_client:
+		# El cliente no debe cargar ni generar su mundo local: espera la copia autoritativa.
+		blocks.clear()
+		world_dirty = false
+		rpc_id(1, "request_world_snapshot")
+	else:
+		if not load_world():
+			_build_initial_world()
+			_build_dimension_fortress()
+			_rebuild_mesh()
+		_build_dimension_portal()
 		_rebuild_mesh()
-	_build_dimension_portal()
-	_rebuild_mesh()
-	_spawn_creatures()
-	_spawn_hostile_creatures()
-	_spawn_dimension_guardian()
-	if dimension_id == 0:
-		_spawn_village_residents()
-		_spawn_farm_animals()
-
-	if multiplayer.multiplayer_peer != null:
-		if multiplayer.is_server():
+		_spawn_creatures()
+		_spawn_hostile_creatures()
+		_spawn_dimension_guardian()
+		if dimension_id == 0:
+			_spawn_village_residents()
+			_spawn_farm_animals()
+		if multiplayer.multiplayer_peer != null and multiplayer.is_server():
 			if not multiplayer.peer_connected.is_connected(_on_network_peer_connected):
 				multiplayer.peer_connected.connect(_on_network_peer_connected)
-		else:
-			rpc_id(1, "request_world_snapshot")
 
 
 
@@ -68,15 +71,17 @@ func _process(delta: float) -> void:
 	crop_growth_timer += delta
 	if crop_growth_timer >= 25.0:
 		crop_growth_timer = 0.0
-		_regrow_village_crops()
+		if multiplayer.multiplayer_peer == null or multiplayer.is_server():
+			_regrow_village_crops()
 	autosave_timer += delta
 	if autosave_timer >= AUTOSAVE_INTERVAL:
 		autosave_timer = 0.0
-		if world_dirty and not save_world():
+		# Los clientes nunca guardan la copia compartida sobre su mundo individual.
+		if (multiplayer.multiplayer_peer == null or multiplayer.is_server()) and world_dirty and not save_world():
 			push_warning("No se pudo completar el guardado automático del mundo.")
 
 func _exit_tree() -> void:
-	if not blocks.is_empty():
+	if not blocks.is_empty() and (multiplayer.multiplayer_peer == null or multiplayer.is_server()):
 		save_world()
 
 func _regrow_village_crops() -> void:
