@@ -14,6 +14,7 @@ var blocks: Dictionary = {}
 var terrain_body: StaticBody3D
 var terrain_mesh: MeshInstance3D
 var water_surface: Node3D
+var mesh_rebuild_timer: Timer
 var terrain_material := StandardMaterial3D.new()
 var cave_noise := FastNoiseLite.new()
 var creature_scene_script: Script
@@ -448,6 +449,14 @@ func _create_terrain_nodes() -> void:
 	water_surface.name = "WaterSurface"
 	water_surface.set_script(load("res://scripts/water_surface.gd"))
 	add_child(water_surface)
+	# Agrupa ediciones rápidas para evitar reconstruir la malla y la colisión
+	# completa varias veces seguidas durante la minería o construcción.
+	mesh_rebuild_timer = Timer.new()
+	mesh_rebuild_timer.name = "MeshRebuildDebounce"
+	mesh_rebuild_timer.one_shot = true
+	mesh_rebuild_timer.wait_time = 0.10
+	mesh_rebuild_timer.timeout.connect(_rebuild_mesh)
+	add_child(mesh_rebuild_timer)
 
 func _color_for(kind: int, face_index: int) -> Color:
 	var base := Color(0.30, 0.66, 0.22)
@@ -734,7 +743,13 @@ func set_block(cell: Vector3i, kind: int) -> void:
 		blocks.erase(cell)
 	else:
 		blocks[cell] = kind
-	_rebuild_mesh()
+	_schedule_mesh_rebuild()
+
+func _schedule_mesh_rebuild() -> void:
+	if mesh_rebuild_timer == null or not is_instance_valid(mesh_rebuild_timer):
+		_rebuild_mesh()
+		return
+	mesh_rebuild_timer.start()
 
 func _dimension_save_path() -> String:
 	return "user://world_2027_dimension_%d.json" % dimension_id
