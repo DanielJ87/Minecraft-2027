@@ -131,6 +131,7 @@ func _create_mobile_hud() -> void:
 	_add_action_button(actions, "ROMPER", Vector2(0, 72), Vector2(88, 54), "break")
 	_add_action_button(actions, "PONER", Vector2(98, 72), Vector2(88, 54), "place")
 	_add_action_button(actions, "ATACAR", Vector2(48, 140), Vector2(96, 54), "attack")
+	_add_action_button(actions, "COMER", Vector2(-4, 140), Vector2(48, 54), "eat")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
@@ -303,7 +304,7 @@ func _load_controls_config() -> void:
 			button_layouts = saved_layouts
 
 func _poll_gamepad(joy_id: int) -> void:
-	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER}
+	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER}
 	for action_name in buttons:
 		var down := Input.is_joy_button_pressed(joy_id, int(buttons[action_name]))
 		if down and not bool(gamepad_buttons.get(action_name, false)):
@@ -314,6 +315,7 @@ func _poll_gamepad(joy_id: int) -> void:
 				"cycle": _select_next_block()
 				"save": _save_game()
 				"attack": attack_target()
+				"eat": eat_food()
 		gamepad_buttons[action_name] = down
 
 func _haptic_feedback(duration_ms: int) -> void:
@@ -364,6 +366,7 @@ func _run_mobile_action(action: String) -> void:
 		"recipe": _cycle_recipe()
 		"craft": _craft_selected_recipe()
 		"attack": attack_target()
+		"eat": eat_food()
 
 func _select_next_block() -> void:
 	var current_index := PLACEABLE_BLOCKS.find(selected_block_kind)
@@ -448,6 +451,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_craft_selected_recipe()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F:
 		attack_target()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_E:
+		eat_food()
 	elif event is InputEventScreenTouch:
 		if event.pressed and joystick_base != null and joystick_base.get_global_rect().grow(24).has_point(event.position) and joystick_touch_id == -1:
 			joystick_touch_id = event.index
@@ -564,6 +569,16 @@ func add_item(item_id: int, amount: int) -> void:
 	inventory[item_id] += amount
 	_save_inventory()
 	_update_inventory_hud()
+
+func eat_food() -> void:
+	if inventory.size() <= 13 or inventory[13] <= 0 or health >= MAX_HEALTH:
+		return
+	inventory[13] -= 1
+	health = mini(MAX_HEALTH, health + 5)
+	_save_inventory()
+	_update_inventory_hud()
+	_update_health_hud()
+	_haptic_feedback(18)
 
 func _current_attack_damage() -> int:
 	if inventory.size() > 15 and inventory[15] > 0:
