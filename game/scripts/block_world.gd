@@ -429,6 +429,9 @@ func _build_village_house(origin: Vector3i) -> void:
 					continue
 				blocks[origin + Vector3i(x, y, z)] = 4 if y == 1 else 9
 			blocks[origin + Vector3i(x, 4, z)] = 9
+	# Ventanas laterales con vidrio transparente en las casas nuevas de las aldeas.
+	for window_cell in [Vector3i(0, 2, 2), Vector3i(4, 2, 2)]:
+		blocks[origin + window_cell] = 73
 	blocks[origin + Vector3i(2, 1, 2)] = 12
 
 func _spawn_village_residents() -> void:
