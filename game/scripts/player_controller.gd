@@ -10,9 +10,9 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
 	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
@@ -128,6 +128,7 @@ func _create_mobile_hud() -> void:
 	recipe_buttons.position = Vector2(0, -76)
 	recipe_buttons.size = Vector2(420, 42)
 	layer.add_child(recipe_buttons)
+	_add_action_button(recipe_buttons, "COMERCIAR", Vector2(0, 0), Vector2(104, 40), "trade")
 	_add_action_button(recipe_buttons, "RECETA", Vector2(110, 0), Vector2(92, 40), "recipe")
 	_add_action_button(recipe_buttons, "FABRICAR", Vector2(210, 0), Vector2(100, 40), "craft")
 	_update_recipe_hud()
@@ -340,6 +341,7 @@ func _poll_gamepad(joy_id: int) -> void:
 				"attack": attack_target()
 				"eat": eat_food()
 				"armor": equip_armor()
+		"trade": trade_with_resident()
 		gamepad_buttons[action_name] = down
 
 func _haptic_feedback(duration_ms: int) -> void:
@@ -484,6 +486,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		eat_food()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_G:
 		equip_armor()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_T:
+		trade_with_resident()
 	elif event is InputEventScreenTouch:
 		if event.pressed and joystick_base != null and joystick_base.get_global_rect().grow(24).has_point(event.position) and joystick_touch_id == -1:
 			joystick_touch_id = event.index
@@ -665,11 +669,43 @@ func equip_armor() -> void:
 		_update_inventory_hud()
 		_update_health_hud()
 
-func eat_food() -> void:
-	if inventory.size() <= 13 or inventory[13] <= 0 or health >= MAX_HEALTH:
+func trade_with_resident() -> void:
+	var nearest: Node3D = null
+	var nearest_distance := 4.5
+	for resident in get_tree().get_nodes_in_group("village_residents"):
+		if not is_instance_valid(resident):
+			continue
+		var distance := global_position.distance_to(resident.global_position)
+		if distance < nearest_distance:
+			nearest = resident
+			nearest_distance = distance
+	if nearest == null:
+		print("Acercate a un habitante para comerciar.")
 		return
-	inventory[13] -= 1
-	health = mini(MAX_HEALTH, health + 5)
+	if inventory.size() > 42 and inventory[41] >= 5:
+		inventory[41] -= 5
+		inventory[42] += 1
+		print("Intercambio: 5 trigo por 1 esmeralda.")
+	elif inventory.size() > 43 and inventory[42] >= 2:
+		inventory[42] -= 2
+		inventory[43] += 3
+		print("Intercambio: 2 esmeraldas por 3 panes.")
+	else:
+		print("El habitante ofrece: 1 esmeralda por 5 trigos o 3 panes por 2 esmeraldas.")
+		return
+	_save_inventory()
+	_update_inventory_hud()
+	_haptic_feedback(35)
+
+func eat_food() -> void:
+	if inventory.size() > 43 and inventory[43] > 0 and health <= MAX_HEALTH - 8:
+		inventory[43] -= 1
+		health = mini(MAX_HEALTH, health + 8)
+	elif inventory.size() > 13 and inventory[13] > 0 and health < MAX_HEALTH:
+		inventory[13] -= 1
+		health = mini(MAX_HEALTH, health + 5)
+	else:
+		return
 	_save_inventory()
 	_update_inventory_hud()
 	_update_health_hud()
