@@ -100,7 +100,7 @@ func _build_creature() -> void:
 			leg.material_override = _make_material(body_color.darkened(0.18))
 			pivot.add_child(leg)
 			if boss:
-			pivot.scale = Vector3(1.7, 1.6, 1.7)
+				pivot.scale = Vector3(1.7, 1.6, 1.7)
 		leg_pivots.append(pivot)
 	if boss:
 		boss_label = Label3D.new()
