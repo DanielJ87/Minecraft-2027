@@ -16,6 +16,8 @@ var terrain_mesh: MeshInstance3D
 var water_surface: Node3D
 var mesh_rebuild_timer: Timer
 var terrain_material := StandardMaterial3D.new()
+var glass_material := StandardMaterial3D.new()
+var glass_mesh_instance: MeshInstance3D
 var cave_noise := FastNoiseLite.new()
 var creature_scene_script: Script
 var village_centers: Array[Vector3i] = []
@@ -41,6 +43,11 @@ func _ready() -> void:
 	cave_noise.frequency = 0.075
 	terrain_material.vertex_color_use_as_albedo = true
 	terrain_material.roughness = 1.0
+	glass_material.vertex_color_use_as_albedo = true
+	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_material.albedo_color = Color(1.0, 1.0, 1.0, 0.38)
+	glass_material.roughness = 0.12
+	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_create_terrain_nodes()
 	var network_client := multiplayer.multiplayer_peer != null and not multiplayer.is_server()
 	if network_client:
@@ -460,6 +467,10 @@ func _create_terrain_nodes() -> void:
 	terrain_mesh.name = "TerrainMesh"
 	terrain_mesh.material_override = terrain_material
 	terrain_body.add_child(terrain_mesh)
+	glass_mesh_instance = MeshInstance3D.new()
+	glass_mesh_instance.name = "GlassBlocksMesh"
+	glass_mesh_instance.material_override = glass_material
+	terrain_body.add_child(glass_mesh_instance)
 	water_surface = Node3D.new()
 	water_surface.name = "WaterSurface"
 	water_surface.set_script(load("res://scripts/water_surface.gd"))
@@ -606,6 +617,10 @@ func _rebuild_mesh() -> void:
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
+	var glass_vertices := PackedVector3Array()
+	var glass_normals := PackedVector3Array()
+	var glass_colors := PackedColorArray()
+	var glass_indices := PackedInt32Array()
 	for cell in blocks:
 		var kind: int = blocks[cell]
 		if kind == WATER_KIND:
@@ -616,18 +631,23 @@ func _rebuild_mesh() -> void:
 		if kind == 83 or kind == 84:
 			_append_door_geometry(Vector3(cell), kind, vertices, normals, colors, indices)
 			continue
+		var is_glass := kind == 73 or kind == 78
 		for face_index in range(FACES.size()):
 			var face: Array = FACES[face_index]
 			var normal: Vector3i = face[0]
 			if blocks.has(cell + normal):
 				continue
 			var corners: Array = face[1]
-			var start := vertices.size()
+			var target_vertices := glass_vertices if is_glass else vertices
+			var target_normals := glass_normals if is_glass else normals
+			var target_colors := glass_colors if is_glass else colors
+			var target_indices := glass_indices if is_glass else indices
+			var start := target_vertices.size()
 			for corner in corners:
-				vertices.append(Vector3(cell) + corner)
-				normals.append(Vector3(normal))
-				colors.append(_color_for(kind, face_index))
-			indices.append_array(PackedInt32Array([start, start+1, start+2, start, start+2, start+3]))
+				target_vertices.append(Vector3(cell) + corner)
+				target_normals.append(Vector3(normal))
+				target_colors.append(_color_for(kind, face_index))
+			target_indices.append_array(PackedInt32Array([start, start+1, start+2, start, start+2, start+3]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -635,16 +655,32 @@ func _rebuild_mesh() -> void:
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if vertices.size() > 0:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	terrain_mesh.mesh = mesh
+	var glass_arrays := []
+	glass_arrays.resize(Mesh.ARRAY_MAX)
+	glass_arrays[Mesh.ARRAY_VERTEX] = glass_vertices
+	glass_arrays[Mesh.ARRAY_NORMAL] = glass_normals
+	glass_arrays[Mesh.ARRAY_COLOR] = glass_colors
+	glass_arrays[Mesh.ARRAY_INDEX] = glass_indices
+	var glass_mesh := ArrayMesh.new()
+	if glass_vertices.size() > 0:
+		glass_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, glass_arrays)
+	glass_mesh_instance.mesh = glass_mesh
 	if water_surface != null:
 		water_surface.call("rebuild", blocks, WATER_KIND)
 	for child in terrain_body.get_children():
 		if child is CollisionShape3D:
 			child.queue_free()
+	var collision_mesh := ArrayMesh.new()
 	if vertices.size() > 0:
+		collision_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if glass_vertices.size() > 0:
+		collision_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, glass_arrays)
+	if collision_mesh.get_surface_count() > 0:
 		var collision := CollisionShape3D.new()
-		collision.shape = mesh.create_trimesh_shape()
+		collision.shape = collision_mesh.create_trimesh_shape()
 		terrain_body.add_child(collision)
 
 
