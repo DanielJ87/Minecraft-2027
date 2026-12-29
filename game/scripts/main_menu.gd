@@ -15,6 +15,9 @@ var _play_requested := false
 var _scene_loading := false
 var _loading_overlay: ColorRect
 var _loading_label: Label
+var _character_config := ConfigFile.new()
+var _creator_controls: Dictionary = {}
+const CHARACTER_CONFIG_PATH := "user://character_2027.cfg"
 const GAMEPLAY_SCENE := "res://scenes/gameplay.tscn"
 
 func _notification(what: int) -> void:
@@ -199,7 +202,7 @@ func _on_update_check_finished(required: bool, message: String) -> void:
 			_loading_overlay.visible = false
 			_open_page("ACTUALIZACIÓN REQUERIDA", "Instalá la actualización antes de entrar al mundo.")
 		else:
-			_start_game_loading()
+			_open_character_creator()
 		return
 	if required:
 		_open_page("ACTUALIZACIÓN OBLIGATORIA", "Se requiere la versión " + UpdateManager.latest_version + ".\n" + UpdateManager.release_notes)
@@ -218,7 +221,7 @@ func _on_play_pressed() -> void:
 	if _update_required:
 		_open_page("ACTUALIZACIÓN REQUERIDA", "Instalá la actualización antes de entrar al mundo.")
 		return
-	_start_game_loading()
+	_open_character_creator()
 
 func _start_game_loading() -> void:
 	if _scene_loading:
@@ -234,6 +237,61 @@ func _start_game_loading() -> void:
 		_show_loading_error("No se pudo iniciar la carga del mundo. Código: " + str(request_error))
 		return
 	_scene_loading = true
+
+func _open_character_creator() -> void:
+	for child in page_content.get_children():
+		page_content.remove_child(child)
+		child.queue_free()
+	page_layer.visible = true
+	_character_config = ConfigFile.new()
+	_character_config.load(CHARACTER_CONFIG_PATH)
+	var heading := Label.new()
+	heading.text = "CREÁ TU PERSONAJE"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 25)
+	heading.add_theme_color_override("font_color", Color(0.78, 0.95, 0.48))
+	page_content.add_child(heading)
+	var intro := Label.new()
+	intro.text = "Personalizá tu aspecto y elegí tu equipo inicial. La selección se guarda en este dispositivo."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page_content.add_child(intro)
+	_creator_controls.clear()
+	_add_creator_option("Piel", "skin", ["Clara", "Media", "Morena", "Oscura"], "Media")
+	_add_creator_option("Cabello", "hair", ["Corto", "Largo", "Rizado", "Rapado"], "Corto")
+	_add_creator_option("Color de ropa", "outfit", ["Azul", "Verde", "Rojo", "Negro", "Violeta"], "Azul")
+	_add_creator_option("Armadura inicial", "armor", ["Sin armadura", "Cuero", "Hierro"], "Cuero")
+	_add_creator_option("Arma inicial", "weapon", ["Espada de madera", "Espada de piedra", "Espada de hierro"], "Espada de madera")
+	var note := Label.new()
+	note.text = "Tu inventario y tus mundos guardados se mantienen separados de esta configuración."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_color_override("font_color", Color(0.78, 0.84, 0.72))
+	page_content.add_child(note)
+	_add_page_button("CONFIRMAR Y JUGAR", _confirm_character)
+	_add_page_button("VOLVER AL MENÚ", _close_page)
+
+func _add_creator_option(caption: String, key: String, choices: Array, fallback: String) -> void:
+	var label := Label.new()
+	label.text = caption
+	page_content.add_child(label)
+	var selector := OptionButton.new()
+	selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for choice in choices:
+		selector.add_item(str(choice))
+	var saved := str(_character_config.get_value("character", key, fallback))
+	var selected := choices.find(saved)
+	selector.select(selected if selected >= 0 else choices.find(fallback))
+	page_content.add_child(selector)
+	_creator_controls[key] = selector
+
+func _confirm_character() -> void:
+	for key in _creator_controls:
+		var selector: OptionButton = _creator_controls[key]
+		_character_config.set_value("character", key, selector.get_item_text(selector.selected))
+	var save_error := _character_config.save(CHARACTER_CONFIG_PATH)
+	if save_error != OK:
+		_open_page("NO SE PUDO GUARDAR", "No se pudo guardar tu personaje. Código: " + str(save_error))
+		return
+	_start_game_loading()
 
 func _show_loading(message: String) -> void:
 	if _loading_label != null:
