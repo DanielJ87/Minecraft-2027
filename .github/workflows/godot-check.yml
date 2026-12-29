@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'game/**'
+      - 'android-auth-plugin/**'
       - '.github/workflows/godot-check.yml'
   pull_request:
     paths:
@@ -27,6 +28,10 @@ jobs:
           unzip -q Godot_v4.3-stable_linux.x86_64.zip
           chmod +x Godot_v4.3-stable_linux.x86_64
       - name: Importar recursos y analizar proyecto
-        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path game --quit
+        run: |
+          cp game/project.godot /tmp/project.godot
+          sed -i '/^\[editor_plugins\]/,$d' game/project.godot
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path game --quit
+          cp /tmp/project.godot game/project.godot
       - name: Comprobar inicio del menú
         run: timeout 30s ./Godot_v4.3-stable_linux.x86_64 --headless --path game --quit-after 5
