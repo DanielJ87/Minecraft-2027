@@ -1051,12 +1051,16 @@ func break_or_place_block(place: bool) -> void:
 		if not PLACEABLE_BLOCKS.has(selected_block_kind) or inventory[selected_block_kind] <= 0:
 			print("No quedan bloques de " + BLOCK_NAMES[selected_block_kind])
 			return
-		if global_position.distance_to(Vector3(cell)) <= reach and global_position.distance_to(Vector3(cell)) > 1.35:
-			world_node.call("set_block", cell, selected_block_kind)
-			_haptic_feedback(18)
-			inventory[selected_block_kind] -= 1
-			_save_inventory()
-			_update_inventory_hud()
+		if global_position.distance_to(Vector3(cell)) > reach or global_position.distance_to(Vector3(cell)) <= 1.35:
+			return
+		if not bool(world_node.call("can_place_block", cell, selected_block_kind)):
+			print("No se puede construir ahí: el espacio está ocupado o fuera del mundo.")
+			return
+		world_node.call("set_block", cell, selected_block_kind)
+		_haptic_feedback(18)
+		inventory[selected_block_kind] -= 1
+		_save_inventory()
+		_update_inventory_hud()
 	else:
 		var mined_kind := int(world_node.call("get_block", cell))
 		if mined_kind == 72:
