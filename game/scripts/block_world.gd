@@ -11,7 +11,6 @@ var terrain_body: StaticBody3D
 var terrain_mesh: MeshInstance3D
 var terrain_material := StandardMaterial3D.new()
 
-# Cada cara: normal, cuatro vértices locales y color base.
 const FACES := [
 	[Vector3i(1,0,0), [Vector3(0.5,-0.5,-0.5),Vector3(0.5,0.5,-0.5),Vector3(0.5,0.5,0.5),Vector3(0.5,-0.5,0.5)]],
 	[Vector3i(-1,0,0), [Vector3(-0.5,-0.5,0.5),Vector3(-0.5,0.5,0.5),Vector3(-0.5,0.5,-0.5),Vector3(-0.5,-0.5,-0.5)]],
@@ -39,14 +38,27 @@ func _build_initial_world() -> void:
 		for z in range(-WORLD_RADIUS, WORLD_RADIUS):
 			var height := _height_at(x, z)
 			for y in range(MIN_Y, height + 1):
-				var kind := 1
+				var kind := 3
 				if y == height:
-					kind = 1 # césped
+					kind = 1
 				elif y >= height - 3:
-					kind = 2 # tierra
-				else:
-					kind = 3 # piedra
+					kind = 2
 				blocks[Vector3i(x, y, z)] = kind
+			if abs(x) > 3 and abs(z) > 3 and _tree_roll(x, z) > 0.965:
+				_add_tree(x, height + 1, z)
+
+func _tree_roll(x: int, z: int) -> float:
+	return abs(sin(float(x * 127 + z * 311) * 0.173) * cos(float(x * 53 - z * 97) * 0.119))
+
+func _add_tree(x: int, ground_y: int, z: int) -> void:
+	var trunk_height := 3 + int(abs(sin(float(x * 13 + z * 7))) * 2.0)
+	for y in range(ground_y, ground_y + trunk_height):
+		blocks[Vector3i(x, y, z)] = 4
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			for dy in range(trunk_height - 1, trunk_height + 2):
+				if abs(dx) + abs(dz) + abs(dy - trunk_height) <= 4 and not blocks.has(Vector3i(x + dx, ground_y + dy, z + dz)):
+					blocks[Vector3i(x + dx, ground_y + dy, z + dz)] = 5
 
 func _create_terrain_nodes() -> void:
 	terrain_body = StaticBody3D.new()
@@ -104,9 +116,10 @@ func _rebuild_mesh() -> void:
 	for child in terrain_body.get_children():
 		if child is CollisionShape3D:
 			child.queue_free()
-	var collision := CollisionShape3D.new()
-	collision.shape = mesh.create_trimesh_shape()
-	terrain_body.add_child(collision)
+	if vertices.size() > 0:
+		var collision := CollisionShape3D.new()
+		collision.shape = mesh.create_trimesh_shape()
+		terrain_body.add_child(collision)
 
 func set_block(cell: Vector3i, kind: int) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
@@ -134,7 +147,7 @@ func load_world() -> bool:
 	if file == null:
 		return false
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not parsed is Dictionary or not parsed.has("blocks"):
+	if not parsed is Dictionary or not parsed.has("blocks") or not parsed["blocks"] is Array:
 		return false
 	blocks.clear()
 	for entry in parsed["blocks"]:

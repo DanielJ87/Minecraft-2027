@@ -1,9 +1,35 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/block_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="2_player"]
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.16, 0.38, 0.68, 1)
+sky_horizon_color = Color(0.62, 0.78, 0.91, 1)
+ground_bottom_color = Color(0.16, 0.20, 0.12, 1)
+ground_horizon_color = Color(0.42, 0.48, 0.34, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
 [node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = Environment.new()
+environment.background_mode = 2
+environment.sky = SubResource("Sky")
+environment.ambient_light_source = 2
+environment.ambient_light_color = Color(0.72, 0.78, 0.86, 1)
+environment.ambient_light_energy = 0.8
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, -0.6, 0)
+light_energy = 1.1
+shadow_enabled = true
 
 [node name="World" type="Node3D" parent="."]
 script = ExtResource("1_world")
@@ -21,7 +47,3 @@ position = Vector3(0, 1.55, 0)
 [node name="Camera3D" type="Camera3D" parent="Player/Head"]
 current = true
 fov = 75.0
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
-radius = 0.35
-height = 1.8
