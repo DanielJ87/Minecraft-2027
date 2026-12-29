@@ -1,27 +1,78 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/block_world.gd" id="1_world"]
-[ext_resource type="Script" path="res://scripts/player_controller.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
 
-[node name="Main" type="Node3D"]
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
 
-[node name="World" type="Node3D" parent="."]
-script = ExtResource("1_world")
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = preload("res://assets/menu_bg.jpg")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 12, 0)
-script = ExtResource("2_player")
+[node name="MenuPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -155.0
+offset_right = 180.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
-shape = SubResource("CapsuleShape_player")
+[node name="Buttons" type="VBoxContainer" parent="MenuPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="Head" type="Node3D" parent="Player"]
-position = Vector3(0, 1.55, 0)
+[node name="Play" type="Button" parent="MenuPanel/Buttons"]
+custom_minimum_size = Vector2(340, 48)
+layout_mode = 2
+text = "JUGAR"
+theme_override_font_sizes/font_size = 24
+[connection signal="pressed" from="MenuPanel/Buttons/Play" to="." method="_on_play_pressed"]
 
-[node name="Camera3D" type="Camera3D" parent="Player/Head"]
-current = true
-fov = 75.0
+[node name="Multiplayer" type="Button" parent="MenuPanel/Buttons"]
+custom_minimum_size = Vector2(340, 42)
+layout_mode = 2
+text = "MULTIJUGADOR"
+[connection signal="pressed" from="MenuPanel/Buttons/Multiplayer" to="." method="_on_multiplayer_pressed"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
-radius = 0.35
-height = 1.8
+[node name="Options" type="Button" parent="MenuPanel/Buttons"]
+custom_minimum_size = Vector2(340, 42)
+layout_mode = 2
+text = "OPCIONES"
+[connection signal="pressed" from="MenuPanel/Buttons/Options" to="." method="_on_options_pressed"]
+
+[node name="Achievements" type="Button" parent="MenuPanel/Buttons"]
+custom_minimum_size = Vector2(340, 42)
+layout_mode = 2
+text = "LOGROS"
+[connection signal="pressed" from="MenuPanel/Buttons/Achievements" to="." method="_on_achievements_pressed"]
+
+[node name="Exit" type="Button" parent="MenuPanel/Buttons"]
+custom_minimum_size = Vector2(340, 42)
+layout_mode = 2
+text = "SALIR"
+[connection signal="pressed" from="MenuPanel/Buttons/Exit" to="." method="_on_exit_pressed"]
+
+[node name="Status" type="Label" parent="MenuPanel"]
+layout_mode = 2
+text = "Una nueva aventura te espera..."
+horizontal_alignment = 1
+autowrap_mode = 2
