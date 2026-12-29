@@ -24,9 +24,10 @@ const FACES := [
 func _ready() -> void:
 	terrain_material.vertex_color_use_as_albedo = true
 	terrain_material.roughness = 1.0
-	_build_initial_world()
 	_create_terrain_nodes()
-	_rebuild_mesh()
+	if not load_world():
+		_build_initial_world()
+		_rebuild_mesh()
 
 func _height_at(x: int, z: int) -> int:
 	var broad := sin(float(x) * 0.11) * 2.2 + cos(float(z) * 0.13) * 2.0
