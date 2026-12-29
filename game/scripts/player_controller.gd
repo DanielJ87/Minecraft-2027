@@ -10,8 +10,8 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
@@ -22,7 +22,11 @@ const RECIPES := [
 	{"name": "Espada de piedra", "needs": {3: 2, 11: 1}, "output": 15, "amount": 1},
 	{"name": "Casco de cuero", "needs": {16: 5}, "output": 17, "amount": 1},
 	{"name": "Pechera de cuero", "needs": {16: 8}, "output": 18, "amount": 1},
-	{"name": "Botas de cuero", "needs": {16: 4}, "output": 19, "amount": 1}
+	{"name": "Botas de cuero", "needs": {16: 4}, "output": 19, "amount": 1},
+	{"name": "Pico de madera", "needs": {9: 3, 11: 2}, "output": 20, "amount": 1},
+	{"name": "Pico de piedra", "needs": {3: 3, 11: 2}, "output": 21, "amount": 1},
+	{"name": "Hacha de madera", "needs": {9: 3, 11: 2}, "output": 22, "amount": 1},
+	{"name": "Hacha de piedra", "needs": {3: 3, 11: 2}, "output": 23, "amount": 1}
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -43,6 +47,9 @@ var damage_cooldown := 0.0
 var attack_cooldown := 0.0
 var armor_points := 0
 var armor_label: Label
+var mining_target := Vector3i(2147483647, 2147483647, 2147483647)
+var mining_hits := 0
+var mining_label: Label
 const ATTACK_DAMAGE := 4
 const ATTACK_RANGE := 3.2
 var recipe_label: Label
@@ -567,12 +574,42 @@ func break_or_place_block(place: bool) -> void:
 	else:
 		var mined_kind := int(world_node.call("get_block", cell))
 		if not PLACEABLE_BLOCKS.has(mined_kind) or mined_kind >= inventory.size():
+			mining_target = Vector3i(2147483647, 2147483647, 2147483647)
+			mining_hits = 0
+			return
+		if cell != mining_target:
+			mining_target = cell
+			mining_hits = 0
+		var required_hits := _required_mining_hits(mined_kind)
+		mining_hits += 1
+		if mining_hits < required_hits:
+			print("Extrayendo ", BLOCK_NAMES[mined_kind], ": ", mining_hits, "/", required_hits)
+			_haptic_feedback(8)
 			return
 		world_node.call("set_block", cell, 0)
+		mining_target = Vector3i(2147483647, 2147483647, 2147483647)
+		mining_hits = 0
 		_haptic_feedback(28)
 		inventory[mined_kind] += 1
 		_save_inventory()
 		_update_inventory_hud()
+
+func _required_mining_hits(kind: int) -> int:
+	var has_stone_pick := inventory.size() > 21 and inventory[21] > 0
+	var has_wood_pick := inventory.size() > 20 and inventory[20] > 0
+	var has_stone_axe := inventory.size() > 23 and inventory[23] > 0
+	var has_wood_axe := inventory.size() > 22 and inventory[22] > 0
+	if kind == 3 or kind == 10:
+		if has_stone_pick:
+			return 1
+		if has_wood_pick:
+			return 2
+		return 4
+	if kind == 4 or kind == 5:
+		if has_stone_axe or has_wood_axe:
+			return 1
+		return 3
+	return 1 if has_stone_pick or has_wood_pick else 2
 
 func add_item(item_id: int, amount: int) -> void:
 	if item_id < 0 or item_id >= inventory.size() or amount <= 0:
@@ -584,7 +621,7 @@ func add_item(item_id: int, amount: int) -> void:
 func equip_armor() -> void:
 	var equipped := false
 	for item_id in [17, 18, 19]:
-		if inventory.size() > item_id and inventory[item_id] > 0:
+		if armor_points < 7 and inventory.size() > item_id and inventory[item_id] > 0:
 			inventory[item_id] -= 1
 			armor_points += 2 if item_id == 17 else (4 if item_id == 18 else 1)
 			equipped = true
