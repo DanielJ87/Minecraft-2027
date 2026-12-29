@@ -10,6 +10,8 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
+const PLAYER_STATE_PATH := "user://player_state_2027.json"
+const PLAYER_AUTOSAVE_INTERVAL := 15.0
 const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana", "Mineral de plata", "Mineral de rubí", "Mineral de amatista", "Mineral de cobalto", "Basalto", "Piedra cristalina", "Marco dimensional", "Portal dimensional", "Mineral de brasa", "Cristal celeste", "Mineral de lapislázuli", "Mineral de obsidiana", "Mineral de piedra lunar", "Roca del abismo", "Piedra abisal", "Mineral de sombra", "Cristal del vacío", "Corazón de Ceniza", "Núcleo Celeste", "Corazón del Abismo", "Hoja de Brasa", "Lanza Celeste", "Filo del Vacío", "Llave antigua", "Trampa de púas", "Puerta sellada"]
 const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44, 47, 48, 49, 50, 51, 52, 55, 56, 57, 58, 59, 60, 61, 62, 63]
@@ -56,6 +58,7 @@ var inventory_label: Label
 var health_label: Label
 var health := 20
 const MAX_HEALTH := 20
+var player_autosave_timer := 0.0
 var damage_cooldown := 0.0
 var attack_cooldown := 0.0
 var armor_points := 0
@@ -98,10 +101,95 @@ func _ready() -> void:
 	inventory = STARTER_ITEMS.duplicate()
 	_load_inventory()
 	_load_chest_storage()
+	_load_player_state()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_load_controls_config()
 	if OS.has_feature("mobile"):
 		_create_mobile_hud()
+
+func _process(delta: float) -> void:
+	player_autosave_timer += delta
+	if player_autosave_timer >= PLAYER_AUTOSAVE_INTERVAL:
+		player_autosave_timer = 0.0
+		_save_player_state()
+
+func _exit_tree() -> void:
+	_save_player_state()
+	_save_inventory()
+	_save_chest_storage()
+	if world_node != null and is_instance_valid(world_node):
+		world_node.call("save_world")
+
+func _load_player_state() -> void:
+	if not FileAccess.file_exists(PLAYER_STATE_PATH):
+		return
+	var file := FileAccess.open(PLAYER_STATE_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if not data is Dictionary or int(data.get("version", 0)) != 1:
+		return
+	var saved_dimension := clampi(int(data.get("dimension", 0)), 0, 3)
+	if world_node != null and int(world_node.call("get_dimension_id")) != saved_dimension:
+		if not bool(world_node.call("switch_dimension", saved_dimension)):
+			return
+	var px := float(data.get("x", 0.0))
+	var py := float(data.get("y", 12.0))
+	var pz := float(data.get("z", 0.0))
+	if not is_finite(px) or not is_finite(py) or not is_finite(pz):
+		return
+	if absf(px) > 10000.0 or absf(py) > 10000.0 or absf(pz) > 10000.0:
+		return
+	global_position = Vector3(px, py, pz)
+	rotation.y = float(data.get("yaw", 0.0))
+	head.rotation.x = clampf(float(data.get("pitch", 0.0)), deg_to_rad(-85.0), deg_to_rad(85.0))
+	health = clampi(int(data.get("health", MAX_HEALTH)), 1, MAX_HEALTH)
+	velocity = Vector3.ZERO
+	_update_health_hud()
+
+func _save_player_state() -> void:
+	var dimension := 0
+	if world_node != null and is_instance_valid(world_node):
+		dimension = int(world_node.call("get_dimension_id"))
+	var payload := {
+		"version": 1,
+		"dimension": dimension,
+		"x": global_position.x,
+		"y": global_position.y,
+		"z": global_position.z,
+		"yaw": rotation.y,
+		"pitch": head.rotation.x,
+		"health": health
+	}
+	var temporary_path := PLAYER_STATE_PATH + ".tmp"
+	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
+	if file == null:
+		push_warning("No se pudo guardar la posición del jugador.")
+		return
+	file.store_string(JSON.stringify(payload))
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+		return
+	var target_absolute := ProjectSettings.globalize_path(PLAYER_STATE_PATH)
+	var temporary_absolute := ProjectSettings.globalize_path(temporary_path)
+	var backup_absolute := ProjectSettings.globalize_path(PLAYER_STATE_PATH + ".bak")
+	if FileAccess.file_exists(PLAYER_STATE_PATH):
+		if FileAccess.file_exists(PLAYER_STATE_PATH + ".bak"):
+			DirAccess.remove_absolute(backup_absolute)
+		var backup_error := DirAccess.rename_absolute(target_absolute, backup_absolute)
+		if backup_error != OK:
+			DirAccess.remove_absolute(temporary_absolute)
+			return
+	var commit_error := DirAccess.rename_absolute(temporary_absolute, target_absolute)
+	if commit_error != OK:
+		if FileAccess.file_exists(PLAYER_STATE_PATH + ".bak"):
+			DirAccess.rename_absolute(backup_absolute, target_absolute)
+		return
+	if FileAccess.file_exists(PLAYER_STATE_PATH + ".bak"):
+		DirAccess.remove_absolute(backup_absolute)
 
 func _create_mobile_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -610,7 +698,9 @@ func _save_game() -> void:
 	if world_node != null:
 		world_node.call("save_world")
 	_save_inventory()
-	print("Mundo e inventario guardados")
+	_save_chest_storage()
+	_save_player_state()
+	print("Mundo, jugador, inventario y cofres guardados")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
@@ -1228,7 +1318,8 @@ func take_damage(amount: int) -> void:
 	_update_health_hud()
 	if health <= 0:
 		print("Te derrotaron. Volvés a aparecer con vida completa.")
-		global_position = Vector3(0, 12, 0)
+		global_position = world_node.call("get_spawn_position") if world_node != null else Vector3(0, 12, 0)
 		velocity = Vector3.ZERO
 		health = MAX_HEALTH
 		_update_health_hud()
+		_save_player_state()
