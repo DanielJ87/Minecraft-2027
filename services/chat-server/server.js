@@ -129,7 +129,7 @@ function createChatServer(options = {}) {
           text
         };
         for (const member of roomMembers(ws.roomId)) {
-          if (member !== ws && !isBlocked(member, ws.uid)) send(member, payload);
+          if (member !== ws && !isBlocked(member, ws.uid) && !ws.blockedUids.has(member.uid)) send(member, payload);
         }
         send(ws, payload);
         return;
