@@ -244,7 +244,7 @@ func _handle_packet(raw: String) -> void:
 			_add_system_message(str(packet.get("message", "Error del servidor.")))
 
 func _safe_bbcode(value: String) -> String:
-	return value.replace("[", "\\[").replace("]", "\\]")
+	return value.replace("[", "[lb]").replace("]", "[rb]")
 
 func _refresh_players() -> void:
 	if not is_instance_valid(players_box):
@@ -264,7 +264,8 @@ func _refresh_players() -> void:
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
 		var mute := Button.new()
-		mute.text = "OÍR" if muted_uids.has(uid) else "SILENCIAR"
+		mute.text = "ACTIVAR VOZ" if muted_uids.has(uid) else "SILENCIAR VOZ"
+		mute.tooltip_text = "Preferencia guardada para cuando el chat de voz esté habilitado."
 		mute.pressed.connect(_toggle_mute.bind(uid))
 		row.add_child(mute)
 		var block := Button.new()
