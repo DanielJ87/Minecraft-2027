@@ -99,8 +99,19 @@ jobs:
 
       - name: Importar y validar proyecto Godot
         run: |
+          # El plugin Android nativo se activa para exportar, pero no es necesario
+          # para importar recursos ni validar las escenas/scripts del juego.
+          PROJECT_FILE="game/project.godot"
+          cp "$PROJECT_FILE" /tmp/project.godot.with-android-plugin
+          restore_project() {
+            cp /tmp/project.godot.with-android-plugin "$PROJECT_FILE"
+          }
+          trap restore_project EXIT
+          sed -i 's|enabled=PackedStringArray("res://addons/M2027GoogleAuth/plugin.cfg")|enabled=PackedStringArray()|' "$PROJECT_FILE"
           godot --headless --editor --path game --quit
           godot --headless --path game --quit-after 5
+          restore_project
+          trap - EXIT
 
       - name: Exportar APK del juego 3D
         run: |
