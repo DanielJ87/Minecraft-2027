@@ -38,6 +38,7 @@ func _ready() -> void:
 	_create_terrain_nodes()
 	if not load_world():
 		_build_initial_world()
+		_build_dimension_fortress()
 		_rebuild_mesh()
 	_build_dimension_portal()
 	_rebuild_mesh()
@@ -593,6 +594,7 @@ func switch_dimension(next_dimension: int) -> bool:
 			child.queue_free()
 	if not load_world():
 		_build_initial_world()
+		_build_dimension_fortress()
 		_rebuild_mesh()
 	_build_dimension_portal()
 	_rebuild_mesh()
