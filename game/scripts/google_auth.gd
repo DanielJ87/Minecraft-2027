@@ -11,14 +11,17 @@ const SINGLETON_NAME := "M2027GoogleAuth"
 
 var _native: Object
 var _ready_for_auth := false
+var status_message := "Todavía no se comprobó la configuración de Firebase."
 var _last_user: Dictionary = {}
 
 func _ready() -> void:
     if OS.get_name() != "Android":
-        auth_ready.emit(false, "El acceso con Google se habilita en Android.")
+        status_message = "El acceso con Google se habilita en Android."
+        auth_ready.emit(false, status_message)
         return
     if not Engine.has_singleton(SINGLETON_NAME):
-        auth_ready.emit(false, "No se encontró el módulo nativo de Google. Se necesita exportar la APK con el complemento.")
+        status_message = "No se encontró el módulo nativo de Google. Se necesita exportar la APK con el complemento."
+        auth_ready.emit(false, status_message)
         return
     _native = Engine.get_singleton(SINGLETON_NAME)
     _native.auth_ready.connect(_on_auth_ready)
@@ -65,6 +68,7 @@ func request_id_token(force_refresh: bool = false) -> void:
 
 func _on_auth_ready(ready: bool, message: String) -> void:
     _ready_for_auth = ready
+    status_message = message
     auth_ready.emit(ready, message)
     if ready:
         _on_auth_state_changed(is_signed_in(), current_user())
