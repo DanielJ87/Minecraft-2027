@@ -511,6 +511,7 @@ func break_or_place_block(place: bool) -> void:
 	var to := from + -camera.global_transform.basis.z * reach
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	query.exclude = [get_rid()]
+	query.collision_mask = 1
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or world_node == null:
 		return
