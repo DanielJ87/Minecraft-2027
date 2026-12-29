@@ -32,12 +32,22 @@ var selected_label: Label
 var inventory_label: Label
 var recipe_label: Label
 var recipe_index := 0
+var joystick_base: Panel
+var joystick_knob: Panel
+var joystick_touch_id := -1
+var joystick_radius := 39.0
+var gamepad_buttons: Dictionary = {}
+var joystick_scale := 1.0
+var controls_opacity := 0.88
+var controls_settings: AcceptDialog
+const CONTROLS_CONFIG := "user://controls_2027.cfg"
 
 func _ready() -> void:
 	world_node = get_parent().get_node_or_null("World")
 	inventory = STARTER_ITEMS.duplicate()
 	_load_inventory()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_load_controls_config()
 	if OS.has_feature("mobile"):
 		_create_mobile_hud()
 
@@ -86,16 +96,14 @@ func _create_mobile_hud() -> void:
 	_add_action_button(recipe_buttons, "FABRICAR", Vector2(210, 0), Vector2(100, 40), "craft")
 	_update_recipe_hud()
 
-	var movement := Control.new()
-	movement.name = "MovementPad"
-	movement.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	movement.position = Vector2(24, -190)
-	movement.size = Vector2(190, 160)
-	layer.add_child(movement)
-	_add_hold_button(movement, "▲", Vector2(64, 0), Vector2(58, 52), "forward")
-	_add_hold_button(movement, "▼", Vector2(64, 106), Vector2(58, 52), "back")
-	_add_hold_button(movement, "◀", Vector2(0, 53), Vector2(58, 52), "left")
-	_add_hold_button(movement, "▶", Vector2(128, 53), Vector2(58, 52), "right")
+	_create_virtual_joystick(layer)
+	var config_button := Button.new()
+	config_button.text = "⚙"
+	config_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	config_button.position = Vector2(-62, 16)
+	config_button.size = Vector2(48, 44)
+	layer.add_child(config_button)
+	config_button.pressed.connect(_open_controls_settings)
 
 	var actions := Control.new()
 	actions.name = "ActionButtons"
@@ -115,7 +123,8 @@ func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_
 	button.position = pos
 	button.size = button_size
 	button.focus_mode = Control.FOCUS_NONE
-	button.modulate = Color(1, 1, 1, 0.82)
+	button.modulate = Color(1, 1, 1, controls_opacity)
+	button.add_to_group("mobile_control_buttons")
 	parent.add_child(button)
 	button.button_down.connect(func(): _set_mobile_direction(direction, true))
 	button.button_up.connect(func(): _set_mobile_direction(direction, false))
@@ -126,10 +135,127 @@ func _add_action_button(parent: Control, label_text: String, pos: Vector2, butto
 	button.position = pos
 	button.size = button_size
 	button.focus_mode = Control.FOCUS_NONE
-	button.modulate = Color(1, 1, 1, 0.88)
+	button.modulate = Color(1, 1, 1, controls_opacity)
+	button.add_to_group("mobile_control_buttons")
 	parent.add_child(button)
 	button.pressed.connect(func(): _run_mobile_action(action))
 
+func _create_virtual_joystick(layer: CanvasLayer) -> void:
+	joystick_base = Panel.new()
+	joystick_base.name = "VirtualJoystick"
+	joystick_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joystick_base.position = Vector2(30, -190)
+	joystick_base.size = Vector2(132, 132) * joystick_scale
+	joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var base_style := StyleBoxFlat.new()
+	base_style.bg_color = Color(0.12, 0.16, 0.20, controls_opacity * 0.72)
+	base_style.corner_radius_top_left = 100
+	base_style.corner_radius_top_right = 100
+	base_style.corner_radius_bottom_left = 100
+	base_style.corner_radius_bottom_right = 100
+	base_style.border_width_left = 2
+	base_style.border_width_top = 2
+	base_style.border_width_right = 2
+	base_style.border_width_bottom = 2
+	base_style.border_color = Color(0.85, 0.9, 1, controls_opacity)
+	joystick_base.add_theme_stylebox_override("panel", base_style)
+	layer.add_child(joystick_base)
+	joystick_knob = Panel.new()
+	joystick_knob.size = Vector2(54, 54) * joystick_scale
+	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
+	joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var knob_style := StyleBoxFlat.new()
+	knob_style.bg_color = Color(0.72, 0.82, 0.94, controls_opacity)
+	knob_style.corner_radius_top_left = 100
+	knob_style.corner_radius_top_right = 100
+	knob_style.corner_radius_bottom_left = 100
+	knob_style.corner_radius_bottom_right = 100
+	joystick_knob.add_theme_stylebox_override("panel", knob_style)
+	joystick_base.add_child(joystick_knob)
+	joystick_radius = 39.0 * joystick_scale
+
+func _update_virtual_joystick(position: Vector2) -> void:
+	var center := joystick_base.global_position + joystick_base.size * 0.5
+	var offset := position - center
+	if offset.length() > joystick_radius:
+		offset = offset.normalized() * joystick_radius
+	mobile_move = Vector2(offset.x, offset.y) / maxf(joystick_radius, 1.0)
+	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5 + offset
+
+func _open_controls_settings() -> void:
+	if controls_settings == null:
+		controls_settings = AcceptDialog.new()
+		controls_settings.title = "Personalizar controles"
+		controls_settings.dialog_text = "Tamaño del joystick y transparencia de los botones."
+		var panel := VBoxContainer.new()
+		panel.custom_minimum_size = Vector2(280, 120)
+		controls_settings.add_child(panel)
+		var size_text := Label.new()
+		size_text.text = "Tamaño del joystick"
+		panel.add_child(size_text)
+		var size_slider := HSlider.new()
+		size_slider.min_value = 0.75
+		size_slider.max_value = 1.4
+		size_slider.step = 0.05
+		size_slider.value = joystick_scale
+		panel.add_child(size_slider)
+		size_slider.value_changed.connect(_set_joystick_scale)
+		var opacity_text := Label.new()
+		opacity_text.text = "Transparencia"
+		panel.add_child(opacity_text)
+		var opacity_slider := HSlider.new()
+		opacity_slider.min_value = 0.3
+		opacity_slider.max_value = 1.0
+		opacity_slider.step = 0.05
+		opacity_slider.value = controls_opacity
+		panel.add_child(opacity_slider)
+		opacity_slider.value_changed.connect(_set_controls_opacity)
+		add_child(controls_settings)
+	controls_settings.popup_centered()
+
+func _set_joystick_scale(value: float) -> void:
+	joystick_scale = value
+	if joystick_base != null:
+		joystick_base.size = Vector2(132, 132) * value
+		joystick_knob.size = Vector2(54, 54) * value
+		joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
+		joystick_radius = 39.0 * value
+	_save_controls_config()
+
+func _set_controls_opacity(value: float) -> void:
+	controls_opacity = value
+	for control in get_tree().get_nodes_in_group("mobile_control_buttons"):
+		control.modulate.a = value
+	_save_controls_config()
+
+func _save_controls_config() -> void:
+	var config := ConfigFile.new()
+	config.set_value("controls", "joystick_scale", joystick_scale)
+	config.set_value("controls", "opacity", controls_opacity)
+	config.save(CONTROLS_CONFIG)
+
+func _load_controls_config() -> void:
+	var config := ConfigFile.new()
+	if config.load(CONTROLS_CONFIG) == OK:
+		joystick_scale = clampf(float(config.get_value("controls", "joystick_scale", 1.0)), 0.75, 1.4)
+		controls_opacity = clampf(float(config.get_value("controls", "opacity", 0.88)), 0.3, 1.0)
+
+func _poll_gamepad(joy_id: int) -> void:
+	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START}
+	for action_name in buttons:
+		var down := Input.is_joy_button_pressed(joy_id, int(buttons[action_name]))
+		if down and not bool(gamepad_buttons.get(action_name, false)):
+			match action_name:
+				"jump": mobile_jump = true
+				"break": break_or_place_block(false)
+				"place": break_or_place_block(true)
+				"cycle": _select_next_block()
+				"save": _save_game()
+		gamepad_buttons[action_name] = down
+
+func _haptic_feedback(duration_ms: int) -> void:
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(duration_ms)
 func _set_mobile_direction(direction: String, pressed: bool) -> void:
 	match direction:
 		"forward": mobile_move.y = -1.0 if pressed else 0.0
@@ -254,7 +380,17 @@ func _physics_process(delta: float) -> void:
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if mobile_move.length() > 0.0:
-		input_dir = mobile_move.normalized()
+		input_dir = mobile_move.limit_length(1.0)
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty():
+		var joy_id: int = pads[0]
+		var left_stick := Vector2(Input.get_joy_axis(joy_id, JOY_AXIS_LEFT_X), Input.get_joy_axis(joy_id, JOY_AXIS_LEFT_Y))
+		if left_stick.length() > 0.18:
+			input_dir = left_stick.limit_length(1.0)
+		var right_stick := Vector2(Input.get_joy_axis(joy_id, JOY_AXIS_RIGHT_X), Input.get_joy_axis(joy_id, JOY_AXIS_RIGHT_Y))
+		if right_stick.length() > 0.18:
+			_rotate_view(right_stick * 12.0)
+		_poll_gamepad(joy_id)
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	if direction:
 		velocity.x = direction.x * walk_speed
@@ -285,6 +421,7 @@ func break_or_place_block(place: bool) -> void:
 			return
 		if global_position.distance_to(Vector3(cell)) <= reach and global_position.distance_to(Vector3(cell)) > 1.35:
 			world_node.call("set_block", cell, selected_block_kind)
+			_haptic_feedback(18)
 			inventory[selected_block_kind] -= 1
 			_save_inventory()
 			_update_inventory_hud()
@@ -293,6 +430,7 @@ func break_or_place_block(place: bool) -> void:
 		if not PLACEABLE_BLOCKS.has(mined_kind) or mined_kind >= inventory.size():
 			return
 		world_node.call("set_block", cell, 0)
+		_haptic_feedback(28)
 		inventory[mined_kind] += 1
 		_save_inventory()
 		_update_inventory_hud()
