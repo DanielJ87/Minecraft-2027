@@ -73,10 +73,15 @@ jobs:
             find "$HOME/.local/share/godot" -maxdepth 5 -type f 2>/dev/null | head -80 || true
             exit 1
           fi
+          TEMPLATE_VERSION="$(basename "$(dirname "$TEMPLATE_ZIP")")"
           mkdir -p game/android/build
           unzip -q -o "$TEMPLATE_ZIP" -d game/android/build
           test -f game/android/build/build.gradle || test -f game/android/build/settings.gradle
-          echo "Plantilla Android instalada desde: $TEMPLATE_ZIP"
+          # Godot 4.3 exige el identificador exacto de la plantilla instalada
+          # en game/android/.build_version antes de exportar con Gradle.
+          printf '%s\\n' "$TEMPLATE_VERSION" > game/android/.build_version
+          test -s game/android/.build_version
+          echo "Plantilla Android instalada: $TEMPLATE_ZIP (versión $TEMPLATE_VERSION)"
 
       - name: Incorporar configuración Firebase privada si está disponible
         env:
