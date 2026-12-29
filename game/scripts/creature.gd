@@ -4,6 +4,7 @@ class_name VoxelCreature
 @export var body_color := Color(0.48, 0.62, 0.34)
 @export var move_speed := 1.15
 @export var wander_radius := 7.0
+@export var hostile := false
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var rng := RandomNumberGenerator.new()
@@ -18,6 +19,9 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1
 	player_node = get_tree().current_scene.get_node_or_null("Player")
+	if hostile:
+		body_color = Color(0.30, 0.16, 0.19)
+		move_speed = 1.45
 	rng.randomize()
 	_build_creature()
 	_choose_direction()
@@ -92,14 +96,21 @@ func _choose_direction() -> void:
 
 func _physics_process(delta: float) -> void:
 	fleeing = false
+	var attacking := false
 	if is_instance_valid(player_node):
-		var away := global_position - player_node.global_position
-		away.y = 0.0
-		if away.length() < 4.5 and away.length() > 0.01:
-			direction = away.normalized()
+		var offset := player_node.global_position - global_position
+		offset.y = 0.0
+		if hostile and offset.length() < 9.0:
+			direction = offset.normalized()
+			attacking = true
+			change_timer = 0.4
+			if offset.length() < 1.35 and player_node.has_method("take_damage"):
+				player_node.call("take_damage", 2)
+		elif not hostile and offset.length() < 4.5 and offset.length() > 0.01:
+			direction = -offset.normalized()
 			fleeing = true
 			change_timer = 0.5
-	if not fleeing:
+	if not fleeing and not attacking:
 		change_timer -= delta
 		if change_timer <= 0.0:
 			_choose_direction()
