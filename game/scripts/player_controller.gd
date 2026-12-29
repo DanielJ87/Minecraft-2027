@@ -18,7 +18,7 @@ var mobile_jump := false
 var selected_block_kind := 1
 var selected_label: Label
 
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas"]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve"]
 
 func _ready() -> void:
 	world_node = get_parent().get_node_or_null("World")
@@ -127,7 +127,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F5:
 		if world_node != null:
 			world_node.call("save_world")
-	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_5:
+	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_7:
 		selected_block_kind = event.keycode - KEY_0
 		if selected_label != null:
 			selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
