@@ -377,7 +377,8 @@ func _start_network_host() -> void:
 	var addresses := _get_local_ipv4_addresses()
 	var address_text := ", ".join(addresses) if not addresses.is_empty() else "IP local no disponible"
 	var mode_text := "Internet: configurá el reenvío UDP del puerto en el router y compartí tu IP pública." if _network_mode == "internet" else "Compartí la IP local con quienes estén conectados a la misma Wi-Fi."
-	_open_page("SALA ABIERTA", "La conexión ENet está escuchando en el puerto " + str(port) + ".\nIP local: " + address_text + "\n" + mode_text + "\n\nAviso: todavía falta sincronizar el mundo, los bloques y los movimientos para jugar una partida compartida.")
+	_open_page("SALA ABIERTA", "La conexión ENet está escuchando en el puerto " + str(port) + ".\nIP local: " + address_text + "\n" + mode_text + "\n\nLos cambios de bloques del mundo se sincronizan entre anfitrión y clientes. La sincronización de personajes, criaturas, inventarios y cofres sigue pendiente.")
+	_add_page_button("ENTRAR AL MUNDO", _start_game_loading)
 	_add_page_button("CERRAR SALA", _disconnect_and_return)
 
 func _join_network_game() -> void:
@@ -400,7 +401,8 @@ func _join_network_game() -> void:
 
 func _on_network_connected_to_server() -> void:
 	_network_connecting = false
-	_open_page("CONEXIÓN ESTABLECIDA", "El dispositivo se conectó al anfitrión. La comunicación de red está iniciada, pero todavía falta sincronizar mundo, bloques y jugadores antes de habilitar una partida compartida.")
+	_open_page("CONEXIÓN ESTABLECIDA", "Conexión ENet lista. Al entrar al mundo se solicitará una copia de los bloques al anfitrión. La sincronización de personajes, criaturas, inventarios y cofres sigue pendiente.")
+	_add_page_button("ENTRAR AL MUNDO", _start_game_loading)
 	_add_page_button("DESCONECTAR", _disconnect_and_return)
 
 func _on_network_connection_failed() -> void:
