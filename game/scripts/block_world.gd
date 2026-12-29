@@ -81,7 +81,6 @@ func _regrow_village_crops() -> void:
 				changed = true
 	if changed:
 		world_dirty = true
-	if changed:
 		_rebuild_mesh()
 
 func _spawn_farm_animals() -> void:
