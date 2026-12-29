@@ -10,14 +10,16 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0]
 const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
 	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
 	{"name": "4 ladrillos de piedra", "needs": {3: 4}, "output": 10, "amount": 4},
-	{"name": "Mesa de trabajo", "needs": {9: 4}, "output": 12, "amount": 1}
+	{"name": "Mesa de trabajo", "needs": {9: 4}, "output": 12, "amount": 1},
+	{"name": "Espada de madera", "needs": {9: 2, 11: 1}, "output": 14, "amount": 1},
+	{"name": "Espada de piedra", "needs": {3: 2, 11: 1}, "output": 15, "amount": 1}
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -311,6 +313,7 @@ func _poll_gamepad(joy_id: int) -> void:
 				"place": break_or_place_block(true)
 				"cycle": _select_next_block()
 				"save": _save_game()
+				"attack": attack_target()
 		gamepad_buttons[action_name] = down
 
 func _haptic_feedback(duration_ms: int) -> void:
@@ -562,6 +565,13 @@ func add_item(item_id: int, amount: int) -> void:
 	_save_inventory()
 	_update_inventory_hud()
 
+func _current_attack_damage() -> int:
+	if inventory.size() > 15 and inventory[15] > 0:
+		return 8
+	if inventory.size() > 14 and inventory[14] > 0:
+		return 6
+	return ATTACK_DAMAGE
+
 func attack_target() -> void:
 	if attack_cooldown > 0.0:
 		return
@@ -576,7 +586,7 @@ func attack_target() -> void:
 		return
 	var target: Object = hit.get("collider")
 	if target != null and target.has_method("take_hit"):
-		target.call("take_hit", ATTACK_DAMAGE)
+		target.call("take_hit", _current_attack_damage())
 		_haptic_feedback(22)
 
 func _update_health_hud() -> void:
