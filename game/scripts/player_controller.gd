@@ -423,11 +423,12 @@ func _load_inventory() -> void:
 		var saved: Array = data["items"]
 		for i in range(1, min(saved.size(), inventory.size())):
 			inventory[i] = max(0, int(saved[i]))
+		armor_points = maxi(0, int(data.get("armor_points", 0)))
 
 func _save_inventory() -> void:
 	var file := FileAccess.open(INVENTORY_PATH, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify({"version": 1, "items": inventory}))
+		file.store_string(JSON.stringify({"version": 2, "items": inventory, "armor_points": armor_points}))
 
 func _save_game() -> void:
 	if world_node != null:
