@@ -19,6 +19,8 @@ var cave_noise := FastNoiseLite.new()
 var creature_scene_script: Script
 var village_centers: Array[Vector3i] = []
 var crop_growth_timer := 0.0
+var autosave_timer := 0.0
+const AUTOSAVE_INTERVAL := 60.0
 var dungeon_generation_applied := false
 
 const FACES := [
@@ -57,6 +59,15 @@ func _process(delta: float) -> void:
 	if crop_growth_timer >= 25.0:
 		crop_growth_timer = 0.0
 		_regrow_village_crops()
+	autosave_timer += delta
+	if autosave_timer >= AUTOSAVE_INTERVAL:
+		autosave_timer = 0.0
+		if not save_world():
+			push_warning("No se pudo completar el guardado automático del mundo.")
+
+func _exit_tree() -> void:
+	if not blocks.is_empty():
+		save_world()
 
 func _regrow_village_crops() -> void:
 	var changed := false
