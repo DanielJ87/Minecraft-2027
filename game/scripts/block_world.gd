@@ -263,8 +263,8 @@ func _build_initial_world() -> void:
 			carved.append(cell)
 	for cell in carved:
 		blocks.erase(cell)
-	for cell in blocks.keys():
-		var surface_height := _height_at(cell.x, cell.z)
+	for cell: Vector3i in blocks.keys():
+		var surface_height: int = _height_at(cell.x, cell.z)
 		var base_kind := int(blocks[cell])
 		var is_mineable_rock := base_kind == 3 or (dimension_id == 2 and base_kind == 52) or (dimension_id == 3 and base_kind == 61)
 		if not is_mineable_rock or cell.y >= surface_height - 2:
