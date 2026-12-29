@@ -42,5 +42,11 @@
 - Las claves de administración de Firebase nunca se incluyen en la APK ni en GitHub.
 - Las reglas de Firebase deben aplicar el principio de mínimo privilegio; ocultar botones en el cliente no es una medida de seguridad.
 
-## Estado
-Preparación de arquitectura documentada. El inicio de sesión Google y la sincronización todavía no están activados en el juego. Para implementarlos y probarlos hacen falta el proyecto Firebase del propietario, el identificador Android definitivo y la integración nativa compatible. No se debe presentar una pantalla simulada como autenticación real.
+## Estado actualizado (29-12-2026)
+- Se agregó al proyecto un puente nativo Android para Google Credential Manager + Firebase Authentication, compilado específicamente contra Godot 4.3.
+- Se agregó el autoload GoogleAuth, el botón de acceso Google al menú y el bloqueo de JUGAR en Android hasta que Firebase confirme una sesión válida.
+- Firebase Authentication mantiene la sesión localmente; el juego no almacena contraseñas de Google.
+- Se agregó el paso de compilación del puente nativo al workflow Android.
+- **Pendiente para que el acceso sea operativo:** el propietario debe crear/configurar el proyecto Firebase, registrar la aplicación Android con package ID `com.danielj87.mundosdebloques2027`, activar Google, registrar SHA-1/SHA-256 de la clave de firma y agregar el secreto GitHub Actions `FIREBASE_GOOGLE_SERVICES_JSON`. Después hay que completar una compilación y probar el flujo en un dispositivo real.
+- **Pendiente como etapa siguiente:** crear el documento de perfil en Firestore, sincronizar mundos/progreso y probar recuperación entre teléfonos. El UID de Firebase ya se expone al juego, pero el perfil cloud y la sincronización aún no están implementados.
+- No presentar la integración como probada en dispositivos hasta completar la configuración y las pruebas reales.
