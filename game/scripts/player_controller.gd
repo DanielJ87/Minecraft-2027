@@ -56,6 +56,8 @@ const MAX_HEALTH := 20
 var damage_cooldown := 0.0
 var attack_cooldown := 0.0
 var armor_points := 0
+var equipped_armor := {"head": 0, "chest": 0, "feet": 0}
+var item_durability: Dictionary = {}
 var armor_label: Label
 var mining_target := Vector3i(2147483647, 2147483647, 2147483647)
 var mining_hits := 0
@@ -347,7 +349,7 @@ func _load_controls_config() -> void:
 			button_layouts = saved_layouts
 
 func _poll_gamepad(joy_id: int) -> void:
-	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER, "armor": JOY_BUTTON_DPAD_UP}
+	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER, "armor": JOY_BUTTON_DPAD_UP, "interact": JOY_BUTTON_RIGHT_STICK, "inventory": JOY_BUTTON_BACK, "trade": JOY_BUTTON_DPAD_RIGHT}
 	for action_name in buttons:
 		var down := Input.is_joy_button_pressed(joy_id, int(buttons[action_name]))
 		if down and not bool(gamepad_buttons.get(action_name, false)):
@@ -416,6 +418,9 @@ func _run_mobile_action(action: String) -> void:
 		"attack": attack_target()
 		"eat": eat_food()
 		"armor": equip_armor()
+		"interact": interact_with_chest()
+		"inventory": _toggle_inventory()
+		"trade": trade_with_resident()
 
 func _select_next_block() -> void:
 	var current_index := PLACEABLE_BLOCKS.find(selected_block_kind)
@@ -446,6 +451,8 @@ func _craft_selected_recipe() -> void:
 		inventory[int(item_id)] -= int(needs[item_id])
 	var output_id := int(recipe["output"])
 	inventory[output_id] += int(recipe["amount"])
+	if _is_durable_item(output_id):
+		item_durability[output_id] = _max_durability(output_id)
 	_save_inventory()
 	_update_inventory_hud()
 	print("Fabricado: " + str(recipe["name"]))
@@ -515,6 +522,13 @@ func _build_inventory_panel() -> void:
 		_refresh_inventory_panel()
 	)
 	footer.add_child(equip_button)
+	var remove_armor_button := Button.new()
+	remove_armor_button.text = "QUITAR"
+	remove_armor_button.pressed.connect(func():
+		unequip_armor()
+		_refresh_inventory_panel()
+	)
+	footer.add_child(remove_armor_button)
 	var close_button := Button.new()
 	close_button.text = "CERRAR"
 	close_button.pressed.connect(_close_inventory)
@@ -538,7 +552,7 @@ func _refresh_inventory_panel() -> void:
 		slot.pressed.connect(_select_inventory_item.bind(item_id))
 		inventory_grid.add_child(slot)
 	if inventory_status != null:
-		inventory_status.text = "Vida %d/%d  ·  Armadura %d/15" % [health, MAX_HEALTH, armor_points]
+		inventory_status.text = "Vida %d/%d  ·  Armadura %d/15\nCasco: %s  Pechera: %s  Botas: %s" % [health, MAX_HEALTH, armor_points, _armor_item_name("head"), _armor_item_name("chest"), _armor_item_name("feet")]
 
 func _select_inventory_item(item_id: int) -> void:
 	if item_id < 0 or item_id >= inventory.size() or inventory[item_id] <= 0:
@@ -569,12 +583,22 @@ func _load_inventory() -> void:
 		var saved: Array = data["items"]
 		for i in range(1, min(saved.size(), inventory.size())):
 			inventory[i] = max(0, int(saved[i]))
-		armor_points = maxi(0, int(data.get("armor_points", 0)))
+		item_durability.clear()
+		var saved_durability: Dictionary = data.get("durability", {})
+		for key in saved_durability:
+			item_durability[int(key)] = maxi(0, int(saved_durability[key]))
+		var saved_armor: Dictionary = data.get("equipped_armor", {})
+		for slot in ["head", "chest", "feet"]:
+			equipped_armor[slot] = int(saved_armor.get(slot, 0))
+		if saved_armor.is_empty():
+			armor_points = maxi(0, int(data.get("armor_points", 0)))
+		else:
+			_recalculate_armor_points()
 
 func _save_inventory() -> void:
 	var file := FileAccess.open(INVENTORY_PATH, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify({"version": 2, "items": inventory, "armor_points": armor_points}))
+		file.store_string(JSON.stringify({"version": 3, "items": inventory, "armor_points": armor_points, "equipped_armor": equipped_armor, "durability": item_durability}))
 
 func _save_game() -> void:
 	if world_node != null:
@@ -748,6 +772,7 @@ func break_or_place_block(place: bool) -> void:
 		mining_target = Vector3i(2147483647, 2147483647, 2147483647)
 		mining_hits = 0
 		_haptic_feedback(28)
+		_consume_mining_tool(mined_kind)
 		if mined_kind == 44:
 			inventory[41] += 2
 			print("Cosechaste 2 trigos.")
@@ -895,11 +920,11 @@ func _close_chest() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _required_mining_hits(kind: int) -> int:
-	var has_iron_pick := inventory.size() > 37 and inventory[37] > 0
-	var has_stone_pick := inventory.size() > 21 and inventory[21] > 0
-	var has_wood_pick := inventory.size() > 20 and inventory[20] > 0
-	var has_stone_axe := inventory.size() > 23 and inventory[23] > 0
-	var has_wood_axe := inventory.size() > 22 and inventory[22] > 0
+	var has_iron_pick := _item_is_usable(37)
+	var has_stone_pick := _item_is_usable(21)
+	var has_wood_pick := _item_is_usable(20)
+	var has_stone_axe := _item_is_usable(23)
+	var has_wood_axe := _item_is_usable(22)
 	if kind >= 24 and kind <= 28:
 		if has_iron_pick:
 			return 1
@@ -929,17 +954,134 @@ func add_item(item_id: int, amount: int) -> void:
 	_save_inventory()
 	_update_inventory_hud()
 
+func _armor_value(item_id: int) -> int:
+	match item_id:
+		17: return 2
+		18: return 4
+		19: return 1
+		34: return 3
+		35: return 6
+		36: return 2
+	return 0
+
+func _armor_item_name(slot: String) -> String:
+	var item_id := int(equipped_armor.get(slot, 0))
+	return BLOCK_NAMES[item_id] if item_id > 0 and item_id < BLOCK_NAMES.size() else "Vacío"
+
+func _recalculate_armor_points() -> void:
+	armor_points = 0
+	for slot in ["head", "chest", "feet"]:
+		armor_points += _armor_value(int(equipped_armor.get(slot, 0)))
+	armor_points = mini(15, armor_points)
+
 func equip_armor() -> void:
-	var equipped := false
-	for item_id in [17, 18, 19, 34, 35, 36]:
-		if armor_points < 15 and inventory.size() > item_id and inventory[item_id] > 0:
-			inventory[item_id] -= 1
-			armor_points += 2 if item_id == 17 or item_id == 34 else (4 if item_id == 18 or item_id == 35 else 1)
-			equipped = true
-	if equipped:
+	var changed := false
+	for slot in ["head", "chest", "feet"]:
+		var current_id := int(equipped_armor.get(slot, 0))
+		var candidates := [17, 34] if slot == "head" else ([18, 35] if slot == "chest" else [19, 36])
+		var best_id := current_id
+		for candidate in candidates:
+			if inventory[candidate] > 0 and _armor_value(candidate) > _armor_value(best_id):
+				best_id = candidate
+		if best_id != current_id:
+			if current_id > 0:
+				inventory[current_id] += 1
+			inventory[best_id] -= 1
+			equipped_armor[slot] = best_id
+			if not item_durability.has(best_id):
+				item_durability[best_id] = _max_durability(best_id)
+			changed = true
+	if changed:
+		_recalculate_armor_points()
 		_save_inventory()
 		_update_inventory_hud()
 		_update_health_hud()
+	else:
+		print("No tenés una pieza mejor para equipar.")
+
+func unequip_armor() -> void:
+	var changed := false
+	for slot in ["head", "chest", "feet"]:
+		var item_id := int(equipped_armor.get(slot, 0))
+		if item_id > 0:
+			inventory[item_id] += 1
+			equipped_armor[slot] = 0
+			changed = true
+	if changed:
+		_recalculate_armor_points()
+		_save_inventory()
+		_update_inventory_hud()
+		_update_health_hud()
+
+func _is_durable_item(item_id: int) -> bool:
+	return [14, 15, 17, 18, 19, 20, 21, 22, 23, 34, 35, 36, 37, 38, 39].has(item_id)
+
+func _max_durability(item_id: int) -> int:
+	match item_id:
+		14, 20, 22: return 60
+		15, 21, 23: return 132
+		17, 19: return 55
+		18: return 80
+		34, 36: return 165
+		35: return 240
+		37, 38, 39: return 251
+	return 1
+
+func _item_is_usable(item_id: int) -> bool:
+	if item_id < 0 or item_id >= inventory.size() or inventory[item_id] <= 0:
+		return false
+	if not _is_durable_item(item_id):
+		return true
+	if not item_durability.has(item_id):
+		item_durability[item_id] = _max_durability(item_id)
+	return int(item_durability[item_id]) > 0
+
+func _damage_item(item_id: int, amount: int = 1) -> void:
+	if not _is_durable_item(item_id):
+		return
+	if not item_durability.has(item_id):
+		item_durability[item_id] = _max_durability(item_id)
+	item_durability[item_id] = maxi(0, int(item_durability[item_id]) - amount)
+	if int(item_durability[item_id]) <= 0:
+		var was_equipped := false
+		for slot in ["head", "chest", "feet"]:
+			if int(equipped_armor.get(slot, 0)) == item_id:
+				equipped_armor[slot] = 0
+				was_equipped = true
+		if was_equipped:
+			_recalculate_armor_points()
+		else:
+			inventory[item_id] = maxi(0, inventory[item_id] - 1)
+		print(BLOCK_NAMES[item_id] + " se rompió.")
+
+func _damage_equipped_armor() -> void:
+	for slot in ["head", "chest", "feet"]:
+		var item_id := int(equipped_armor.get(slot, 0))
+		if item_id > 0:
+			_damage_item(item_id)
+
+func _consume_attack_weapon() -> void:
+	var weapon_id := _best_attack_weapon()
+	if weapon_id > 0:
+		_damage_item(weapon_id)
+		_save_inventory()
+
+func _consume_mining_tool(kind: int) -> void:
+	var tool_id := 0
+	if (kind >= 24 and kind <= 28) or kind == 3 or kind == 10:
+		for candidate in [37, 21, 20]:
+			if _item_is_usable(candidate):
+				tool_id = candidate
+				break
+	elif kind == 4 or kind == 5:
+		for candidate in [38, 23, 22]:
+			if _item_is_usable(candidate):
+				tool_id = candidate
+				break
+	if tool_id > 0:
+		_damage_item(tool_id)
+		_save_inventory()
+
 
 func trade_with_resident() -> void:
 	var nearest: Node3D = null
@@ -983,13 +1125,17 @@ func eat_food() -> void:
 	_update_health_hud()
 	_haptic_feedback(18)
 
+func _best_attack_weapon() -> int:
+	for item_id in [39, 15, 14]:
+		if _item_is_usable(item_id):
+			return item_id
+	return 0
+
 func _current_attack_damage() -> int:
-	if inventory.size() > 39 and inventory[39] > 0:
-		return 10
-	if inventory.size() > 15 and inventory[15] > 0:
-		return 8
-	if inventory.size() > 14 and inventory[14] > 0:
-		return 6
+	match _best_attack_weapon():
+		39: return 10
+		15: return 8
+		14: return 6
 	return ATTACK_DAMAGE
 
 func attack_target() -> void:
@@ -1007,6 +1153,7 @@ func attack_target() -> void:
 	var target: Object = hit.get("collider")
 	if target != null and target.has_method("take_hit"):
 		target.call("take_hit", _current_attack_damage())
+		_consume_attack_weapon()
 		_haptic_feedback(22)
 
 func _update_health_hud() -> void:
@@ -1018,6 +1165,7 @@ func take_damage(amount: int) -> void:
 		return
 	var reduced_damage := maxi(1, amount - int(ceil(float(armor_points) * 0.18)))
 	health = maxi(0, health - reduced_damage)
+	_damage_equipped_armor()
 	damage_cooldown = 1.0
 	_update_health_hud()
 	if health <= 0:
