@@ -31,6 +31,10 @@ var selected_block_kind := 1
 var inventory: Array[int] = []
 var selected_label: Label
 var inventory_label: Label
+var health_label: Label
+var health := 20
+const MAX_HEALTH := 20
+var damage_cooldown := 0.0
 var recipe_label: Label
 var recipe_index := 0
 var joystick_base: Panel
@@ -469,6 +473,7 @@ func _is_in_water() -> bool:
 	return int(world_node.call("get_block", feet)) == WATER_KIND or int(world_node.call("get_block", torso)) == WATER_KIND
 
 func _physics_process(delta: float) -> void:
+	damage_cooldown = maxf(0.0, damage_cooldown - delta)
 	var in_water := _is_in_water()
 	var jump_pressed := Input.is_action_just_pressed("jump") or mobile_jump
 	if in_water:
@@ -541,3 +546,20 @@ func break_or_place_block(place: bool) -> void:
 		inventory[mined_kind] += 1
 		_save_inventory()
 		_update_inventory_hud()
+
+func _update_health_hud() -> void:
+	if health_label != null:
+		health_label.text = "Vida: " + str(health) + "/" + str(MAX_HEALTH)
+
+func take_damage(amount: int) -> void:
+	if damage_cooldown > 0.0 or health <= 0:
+		return
+	health = maxi(0, health - maxi(1, amount))
+	damage_cooldown = 1.0
+	_update_health_hud()
+	if health <= 0:
+		print("Te derrotaron. Volvés a aparecer con vida completa.")
+		global_position = Vector3(0, 12, 0)
+		velocity = Vector3.ZERO
+		health = MAX_HEALTH
+		_update_health_hud()
