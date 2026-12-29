@@ -16,6 +16,7 @@ var terrain_material := StandardMaterial3D.new()
 var cave_noise := FastNoiseLite.new()
 var creature_scene_script: Script
 var village_centers: Array[Vector3i] = []
+var crop_growth_timer := 0.0
 
 const FACES := [
 	[Vector3i(1,0,0), [Vector3(0.5,-0.5,-0.5),Vector3(0.5,0.5,-0.5),Vector3(0.5,0.5,0.5),Vector3(0.5,-0.5,0.5)]],
@@ -39,6 +40,43 @@ func _ready() -> void:
 	_spawn_creatures()
 	_spawn_hostile_creatures()
 	_spawn_village_residents()
+	_spawn_farm_animals()
+
+
+
+func _process(delta: float) -> void:
+	crop_growth_timer += delta
+	if crop_growth_timer >= 25.0:
+		crop_growth_timer = 0.0
+		_regrow_village_crops()
+
+func _regrow_village_crops() -> void:
+	var changed := false
+	for cell in blocks.keys():
+		if int(blocks[cell]) == 45:
+			var crop_cell: Vector3i = cell + Vector3i.UP
+			if not blocks.has(crop_cell):
+				blocks[crop_cell] = 44
+				changed = true
+	if changed:
+		_rebuild_mesh()
+
+func _spawn_farm_animals() -> void:
+	var animal_script: Script = load("res://scripts/farm_animal.gd")
+	if animal_script == null:
+		push_warning("No se pudo cargar el sistema de animales de granja.")
+		return
+	var animal_number := 0
+	for center in village_centers:
+		for species in range(3):
+			var animal := CharacterBody3D.new()
+			animal.set_script(animal_script)
+			animal.name = "FarmAnimal_%02d" % animal_number
+			animal.set("species", species)
+			animal.position = Vector3(center.x + 5.0 + species * 1.2, center.y + 1.0, center.z + 2.0)
+			animal.set("home_position", animal.position)
+			add_child(animal)
+			animal_number += 1
 
 
 func _spawn_creatures() -> void:
@@ -221,7 +259,7 @@ func _build_village(cx: int, cz: int, ground_y: int) -> void:
 	# Pequeña granja comunitaria con hileras de trigo listas para cosechar.
 	for x in range(8, 13):
 		for z in range(-2, 5):
-			blocks[Vector3i(cx + x, ground_y, cz + z)] = 2
+			blocks[Vector3i(cx + x, ground_y, cz + z)] = 45
 			if x % 2 == 0 and z % 2 == 0:
 				blocks[Vector3i(cx + x, ground_y + 1, cz + z)] = 44
 	# Plaza y puesto de trabajo comunitario.
@@ -332,6 +370,8 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.48, 0.25, 0.09)
 	elif kind == 44:
 		base = Color(0.72, 0.78, 0.24)
+	elif kind == 45:
+		base = Color(0.34, 0.22, 0.12)
 	if face_index == 2:
 		return base
 	if face_index == 3:
