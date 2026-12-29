@@ -100,12 +100,46 @@ func _ready() -> void:
 	world_node = get_parent().get_node_or_null("World")
 	inventory = STARTER_ITEMS.duplicate()
 	_load_inventory()
+	_apply_character_starting_gear()
 	_load_chest_storage()
 	_load_player_state()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_load_controls_config()
 	if OS.has_feature("mobile"):
 		_create_mobile_hud()
+
+func _apply_character_starting_gear() -> void:
+	var character := ConfigFile.new()
+	if character.load("user://character_2027.cfg") != OK:
+		return
+	if bool(character.get_value("character", "loadout_granted", false)):
+		return
+	var armor_choice := str(character.get_value("character", "armor", "Cuero"))
+	var weapon_choice := str(character.get_value("character", "weapon", "Espada de madera"))
+	var armor_ids: Array[int] = []
+	match armor_choice:
+		"Cuero": armor_ids = [17, 18, 19]
+		"Hierro": armor_ids = [34, 35, 36]
+		_ : armor_ids = []
+	if armor_ids.size() == 3:
+		for i in range(3):
+			var slot := ["head", "chest", "feet"][i]
+			if int(equipped_armor.get(slot, 0)) == 0:
+				equipped_armor[slot] = armor_ids[i]
+				item_durability[armor_ids[i]] = _max_durability(armor_ids[i])
+	_recalculate_armor_points()
+	var weapon_id := 14
+	match weapon_choice:
+		"Espada de piedra": weapon_id = 15
+		"Espada de hierro": weapon_id = 39
+	if weapon_id >= 0 and weapon_id < inventory.size():
+		inventory[weapon_id] += 1
+		item_durability[weapon_id] = _max_durability(weapon_id)
+	character.set_value("character", "loadout_granted", true)
+	var save_error := character.save("user://character_2027.cfg")
+	if save_error != OK:
+		push_warning("No se pudo registrar el equipo inicial del personaje.")
+	_save_inventory()
 
 func _process(delta: float) -> void:
 	player_autosave_timer += delta
