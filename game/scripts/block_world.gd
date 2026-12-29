@@ -169,6 +169,9 @@ func _rebuild_mesh() -> void:
 		collision.shape = mesh.create_trimesh_shape()
 		terrain_body.add_child(collision)
 
+func get_block(cell: Vector3i) -> int:
+	return int(blocks.get(cell, 0))
+
 func set_block(cell: Vector3i, kind: int) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
 		return
