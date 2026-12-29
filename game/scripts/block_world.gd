@@ -151,6 +151,8 @@ func _biome_at(x: int, z: int) -> int:
 		return 1
 	if dimension_id == 2:
 		return 0
+	if dimension_id == 3:
+		return 2
 	if climate > 0.72:
 		return 1
 	if climate < -0.78:
@@ -162,6 +164,8 @@ func _height_at(x: int, z: int) -> int:
 		return int(round(3.0 + sin(float(x) * 0.16) * 2.5 + cos(float(z) * 0.12) * 2.0))
 	if dimension_id == 2:
 		return int(round(11.0 + sin(float(x) * 0.20) * 2.0 + cos(float(z) * 0.17) * 2.0))
+	if dimension_id == 3:
+		return int(round(-1.0 + sin(float(x) * 0.18) * 1.8 + cos(float(z) * 0.15) * 1.5))
 	var broad := sin(float(x) * 0.11) * 2.2 + cos(float(z) * 0.13) * 2.0
 	var detail := sin(float(x + z) * 0.31) * 0.8
 	var biome := _biome_at(x, z)
@@ -188,9 +192,9 @@ func _build_initial_world() -> void:
 			for y in range(base_y, height + 1):
 				var kind := 3
 				if y == height:
-					kind = 51 if dimension_id == 1 else (52 if dimension_id == 2 else (6 if biome == 1 else (7 if biome == 2 else 1)))
+					kind = 51 if dimension_id == 1 else (52 if dimension_id == 2 else (60 if dimension_id == 3 else (6 if biome == 1 else (7 if biome == 2 else 1))))
 				elif y >= height - 3:
-					kind = 3 if dimension_id != 2 else 52
+					kind = 3 if dimension_id != 2 and dimension_id != 3 else (52 if dimension_id == 2 else 61)
 
 				blocks[Vector3i(x, y, z)] = kind
 			if biome == 0 and abs(x) > 3 and abs(z) > 3 and _tree_roll(x, z) > 0.965:
@@ -204,13 +208,25 @@ func _build_initial_world() -> void:
 		blocks.erase(cell)
 	for cell in blocks.keys():
 		var surface_height := _height_at(cell.x, cell.z)
-		if int(blocks[cell]) != 3 or cell.y >= surface_height - 2:
+		var base_kind := int(blocks[cell])
+		var is_mineable_rock := base_kind == 3 or (dimension_id == 2 and base_kind == 52) or (dimension_id == 3 and base_kind == 61)
+		if not is_mineable_rock or cell.y >= surface_height - 2:
 			continue
 		var ore_roll := abs(sin(float(cell.x * 127 + cell.y * 53 + cell.z * 311) * 0.173) * cos(float(cell.x * 29 - cell.y * 97 + cell.z * 71) * 0.119))
 		if dimension_id == 1 and cell.y < surface_height - 3 and ore_roll > 0.9975:
 			blocks[cell] = 55
 		elif dimension_id == 2 and ore_roll > 0.9975:
 			blocks[cell] = 56
+		elif dimension_id == 3 and ore_roll > 0.997:
+			blocks[cell] = 63
+		elif dimension_id == 3 and ore_roll > 0.991:
+			blocks[cell] = 62
+		elif dimension_id == 0 and cell.y < surface_height - 12 and ore_roll > 0.9996:
+			blocks[cell] = 59
+		elif dimension_id == 0 and cell.y < surface_height - 5 and ore_roll > 0.989:
+			blocks[cell] = 57
+		elif dimension_id == 0 and cell.y < surface_height - 8 and ore_roll > 0.995:
+			blocks[cell] = 58
 		elif cell.y < surface_height - 10 and ore_roll > 0.9994:
 			blocks[cell] = 47
 		elif cell.y < surface_height - 9 and ore_roll > 0.9992:
@@ -430,6 +446,20 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.96, 0.28, 0.08)
 	elif kind == 56:
 		base = Color(0.24, 0.88, 0.94)
+	elif kind == 57:
+		base = Color(0.70, 0.76, 0.86)
+	elif kind == 58:
+		base = Color(0.18, 0.08, 0.10)
+	elif kind == 59:
+		base = Color(0.68, 0.82, 0.96)
+	elif kind == 60:
+		base = Color(0.10, 0.07, 0.13)
+	elif kind == 61:
+		base = Color(0.20, 0.16, 0.28)
+	elif kind == 62:
+		base = Color(0.45, 0.12, 0.68)
+	elif kind == 63:
+		base = Color(0.30, 0.94, 0.96)
 	elif kind == 40:
 		base = Color(0.48, 0.25, 0.09)
 	elif kind == 44:
@@ -507,10 +537,11 @@ func get_dimension_name() -> String:
 	match dimension_id:
 		1: return "Reino de Ceniza"
 		2: return "Islas Celestes"
+	3: return "Abismo Cristalino"
 	return "Mundo Principal"
 
 func switch_dimension(next_dimension: int) -> bool:
-	if next_dimension < 0 or next_dimension > 2 or next_dimension == dimension_id:
+	if next_dimension < 0 or next_dimension > 3 or next_dimension == dimension_id:
 		return false
 	save_world()
 	dimension_id = next_dimension
