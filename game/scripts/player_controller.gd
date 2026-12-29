@@ -12,6 +12,7 @@ class_name VoxelPlayer
 const INVENTORY_PATH := "user://inventory_2027.json"
 const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo"]
 const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0]
+const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
 	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
@@ -147,9 +148,8 @@ func _run_mobile_action(action: String) -> void:
 		"craft": _craft_selected_recipe()
 
 func _select_next_block() -> void:
-	selected_block_kind += 1
-	if selected_block_kind > 7:
-		selected_block_kind = 1
+	var current_index := PLACEABLE_BLOCKS.find(selected_block_kind)
+	selected_block_kind = PLACEABLE_BLOCKS[(current_index + 1) % PLACEABLE_BLOCKS.size()]
 	_update_inventory_hud()
 
 func _cycle_recipe() -> void:
@@ -280,7 +280,7 @@ func break_or_place_block(place: bool) -> void:
 		point -= normal * 0.05
 	var cell := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
 	if place:
-		if selected_block_kind == 8 or selected_block_kind == 11 or inventory[selected_block_kind] <= 0:
+		if not PLACEABLE_BLOCKS.has(selected_block_kind) or inventory[selected_block_kind] <= 0:
 			print("No quedan bloques de " + BLOCK_NAMES[selected_block_kind])
 			return
 		if global_position.distance_to(Vector3(cell)) <= reach and global_position.distance_to(Vector3(cell)) > 1.35:
@@ -290,7 +290,7 @@ func break_or_place_block(place: bool) -> void:
 			_update_inventory_hud()
 	else:
 		var mined_kind := int(world_node.call("get_block", cell))
-		if mined_kind <= 0 or mined_kind >= 8 or mined_kind >= inventory.size():
+		if not PLACEABLE_BLOCKS.has(mined_kind) or mined_kind >= inventory.size():
 			return
 		world_node.call("set_block", cell, 0)
 		inventory[mined_kind] += 1
