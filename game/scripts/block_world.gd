@@ -845,6 +845,9 @@ func switch_dimension(next_dimension: int) -> bool:
 func get_block(cell: Vector3i) -> int:
 	return int(blocks.get(cell, 0))
 
+func get_block_orientation(cell: Vector3i) -> int:
+	return int(block_rotations.get(cell, 0))
+
 func can_place_block(cell: Vector3i, kind: int) -> bool:
 	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 1 or kind > 84:
 		return false
