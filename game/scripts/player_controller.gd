@@ -127,6 +127,9 @@ func _ready() -> void:
 	_load_chest_storage()
 	_load_player_state()
 	_load_network_appearance()
+	_create_local_player_visual()
+	camera.position = Vector3(0.0, 0.15, 4.5)
+	camera.rotation.x = deg_to_rad(-12.0)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_load_controls_config()
 	if multiplayer.peer_connected.is_connected(_on_remote_peer_connected) == false:
@@ -138,6 +141,49 @@ func _ready() -> void:
 	if OS.has_feature("mobile"):
 		_create_mobile_hud()
 
+
+func _create_local_player_visual() -> void:
+	# Modelo voxel visible del jugador local y cámara en tercera persona.
+	var config := ConfigFile.new()
+	var skin := "Media"
+	var hair := "Corto"
+	var outfit := "Azul"
+	if config.load("user://character_2027.cfg") == OK:
+		skin = str(config.get_value("character", "skin", skin))
+		hair = str(config.get_value("character", "hair", hair))
+		outfit = str(config.get_value("character", "outfit", outfit))
+	var skin_colors := {"Clara": Color(0.96, 0.78, 0.64), "Media": Color(0.78, 0.57, 0.40), "Morena": Color(0.52, 0.32, 0.21), "Oscura": Color(0.30, 0.19, 0.14)}
+	var outfit_colors := {"Azul": Color(0.12, 0.34, 0.82), "Verde": Color(0.16, 0.55, 0.24), "Rojo": Color(0.78, 0.14, 0.12), "Negro": Color(0.12, 0.13, 0.16), "Violeta": Color(0.48, 0.20, 0.68)}
+	var skin_material := StandardMaterial3D.new()
+	skin_material.albedo_color = skin_colors.get(skin, skin_colors["Media"])
+	var outfit_material := StandardMaterial3D.new()
+	outfit_material.albedo_color = outfit_colors.get(outfit, outfit_colors["Azul"])
+	var hair_material := StandardMaterial3D.new()
+	hair_material.albedo_color = Color(0.16, 0.10, 0.07)
+	_add_local_player_box("Torso", Vector3(0.0, 1.02, 0.0), Vector3(0.62, 0.78, 0.30), outfit_material)
+	_add_local_player_box("Head", Vector3(0.0, 1.68, 0.0), Vector3(0.48, 0.48, 0.48), skin_material)
+	if hair != "Rapado":
+		var hair_box := _add_local_player_box("Hair", Vector3(0.0, 1.94, 0.0), Vector3(0.50, 0.12, 0.50), hair_material)
+		if hair == "Largo":
+			hair_box.position.y = 1.76
+			hair_box.scale = Vector3(1.0, 2.1, 1.0)
+		elif hair == "Rizado":
+			hair_box.scale = Vector3(1.12, 1.25, 1.12)
+	_add_local_player_box("LeftArm", Vector3(-0.40, 1.02, 0.0), Vector3(0.22, 0.72, 0.28), outfit_material)
+	_add_local_player_box("RightArm", Vector3(0.40, 1.02, 0.0), Vector3(0.22, 0.72, 0.28), outfit_material)
+	_add_local_player_box("LeftLeg", Vector3(-0.17, 0.43, 0.0), Vector3(0.27, 0.52, 0.29), outfit_material)
+	_add_local_player_box("RightLeg", Vector3(0.17, 0.43, 0.0), Vector3(0.27, 0.52, 0.29), outfit_material)
+
+func _add_local_player_box(node_name: String, local_position: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	part.mesh = mesh
+	part.position = local_position
+	part.material_override = material
+	add_child(part)
+	return part
 
 func _load_network_appearance() -> void:
 	var config := ConfigFile.new()
