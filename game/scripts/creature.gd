@@ -105,6 +105,8 @@ func take_hit(damage: int) -> void:
 		is_dead = true
 		if is_instance_valid(player_node) and player_node.has_method("add_item"):
 			player_node.call("add_item", 13, 2 if hostile else 1)
+			if not hostile and player_node.has_method("add_item"):
+				player_node.call("add_item", 16, 2)
 		queue_free()
 
 func _physics_process(delta: float) -> void:
