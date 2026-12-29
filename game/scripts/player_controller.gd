@@ -934,19 +934,61 @@ func _chest_key(cell: Vector3i) -> String:
 	return "%d,%d,%d" % [cell.x, cell.y, cell.z]
 
 func _load_chest_storage() -> void:
-	if not FileAccess.file_exists(CHEST_SAVE_PATH):
-		return
-	var file := FileAccess.open(CHEST_SAVE_PATH, FileAccess.READ)
-	if file == null:
-		return
-	var data: Variant = JSON.parse_string(file.get_as_text())
+	var data: Variant = _read_chest_storage_file(CHEST_SAVE_PATH)
+	if data == null:
+		data = _read_chest_storage_file(CHEST_SAVE_PATH + ".bak")
 	if data is Dictionary and data.get("chests") is Dictionary:
 		chest_loot = data["chests"]
 
+func _read_chest_storage_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not data is Dictionary or int(data.get("version", 0)) != 1:
+		return null
+	if not data.get("chests") is Dictionary:
+		return null
+	return data
+
 func _save_chest_storage() -> void:
-	var file := FileAccess.open(CHEST_SAVE_PATH, FileAccess.WRITE)
-	if file != null:
-		file.store_string(JSON.stringify({"version": 1, "chests": chest_loot}))
+	var temporary_path := CHEST_SAVE_PATH + ".tmp"
+	var backup_path := CHEST_SAVE_PATH + ".bak"
+	var payload := JSON.stringify({"version": 1, "chests": chest_loot})
+	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
+	if file == null:
+		push_warning("No se pudo abrir el guardado temporal de cofres: " + str(FileAccess.get_open_error()))
+		return
+	file.store_string(payload)
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+		push_warning("Falló la escritura temporal del inventario de cofres.")
+		return
+	var target_absolute := ProjectSettings.globalize_path(CHEST_SAVE_PATH)
+	var temporary_absolute := ProjectSettings.globalize_path(temporary_path)
+	var backup_absolute := ProjectSettings.globalize_path(backup_path)
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(backup_absolute)
+	if FileAccess.file_exists(CHEST_SAVE_PATH):
+		var backup_error := DirAccess.rename_absolute(target_absolute, backup_absolute)
+		if backup_error != OK:
+			DirAccess.remove_absolute(temporary_absolute)
+			push_warning("No se pudo proteger el guardado anterior de cofres: " + str(backup_error))
+			return
+	var commit_error := DirAccess.rename_absolute(temporary_absolute, target_absolute)
+	if commit_error != OK:
+		if FileAccess.file_exists(backup_path):
+			DirAccess.rename_absolute(backup_absolute, target_absolute)
+		push_warning("No se pudo finalizar el guardado de cofres: " + str(commit_error))
+		return
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(backup_absolute)
 
 func interact_with_chest() -> void:
 	if world_node == null:
