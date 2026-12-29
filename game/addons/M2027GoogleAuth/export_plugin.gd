@@ -69,7 +69,7 @@ class AndroidExportPlugin extends EditorExportPlugin:
         var inserted := false
         for line in lines:
             output.append(line)
-            if not inserted and line.strip_edges() == anchor:
+            if not inserted and line.strip_edges().begins_with(anchor):
                 var indent := line.substr(0, line.length() - line.strip_edges().length())
                 output.append(indent + new_line)
                 inserted = true
