@@ -5,6 +5,7 @@ plugins {
 
 android {
     namespace = "com.minecraft2027.auth"
+    setProperty("archivesBaseName", "M2027GoogleAuth")
     compileSdk = 34
 
     defaultConfig {
