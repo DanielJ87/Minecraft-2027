@@ -554,6 +554,48 @@ func _rebuild_mesh() -> void:
 		collision.shape = mesh.create_trimesh_shape()
 		terrain_body.add_child(collision)
 
+
+func _build_dimension_fortress() -> void:
+	var center := Vector2i(0, -17)
+	if dimension_id == 2:
+		center = Vector2i(-15, -10)
+	var cx := center.x
+	var cz := center.y
+	var ground := _height_at(cx, cz)
+	if dimension_id == 2 and not _is_sky_island(cx, cz):
+		return
+	if ground <= WATER_LEVEL:
+		return
+	var wall_kind := 10
+	var pillar_kind := 4
+	if dimension_id == 1:
+		wall_kind = 51
+		pillar_kind = 55
+	elif dimension_id == 2:
+		wall_kind = 52
+		pillar_kind = 56
+	elif dimension_id == 3:
+		wall_kind = 61
+		pillar_kind = 62
+	for x in range(-5, 6):
+		for z in range(-5, 6):
+			blocks[Vector3i(cx + x, ground, cz + z)] = wall_kind
+			if abs(x) == 5 or abs(z) == 5:
+				for y in range(1, 4):
+					blocks[Vector3i(cx + x, ground + y, cz + z)] = wall_kind
+	for dx in [-5, 5]:
+		for dz in [-5, 5]:
+			for y in range(1, 7):
+				blocks[Vector3i(cx + dx, ground + y, cz + dz)] = pillar_kind
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			blocks[Vector3i(cx + x, ground + 1, cz + z)] = 40
+	blocks[Vector3i(cx, ground + 1, cz + 2)] = 12
+	blocks[Vector3i(cx, ground + 4, cz)] = pillar_kind
+	for y in range(1, 4):
+		blocks[Vector3i(cx, ground + y, cz - 5)] = 0
+
+
 func _build_dimension_portal() -> void:
 	var ground := _height_at(0, 3)
 	portal_position = Vector3(0, ground + 2.0, 3)
