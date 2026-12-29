@@ -563,6 +563,8 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.47, 0.29, 0.16)
 	elif kind == 82:
 		base = Color(0.24, 0.13, 0.09)
+	elif kind == 83 or kind == 84:
+		base = Color(0.42, 0.23, 0.12)
 	elif kind == 44:
 		base = Color(0.72, 0.78, 0.24)
 	elif kind == 45:
@@ -572,6 +574,13 @@ func _color_for(kind: int, face_index: int) -> Color:
 	if face_index == 3:
 		return base.darkened(0.35)
 	return base.darkened(0.16)
+
+func _append_door_geometry(cell: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	# Panel vertical y delgado. Cerrada: hoja sobre el plano X; abierta: gira 90 grados.
+	var half_size := Vector3(0.5, 0.5, 0.07)
+	if kind == 84:
+		half_size = Vector3(0.07, 0.5, 0.5)
+	_append_stair_box(cell, half_size, Vector3.ZERO, kind, vertices, normals, colors, indices, -1)
 
 func _append_stair_geometry(cell: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
 	# Escalera fija: el tramo alto queda hacia -Z y el bajo hacia +Z.
@@ -603,6 +612,9 @@ func _rebuild_mesh() -> void:
 			continue
 		if kind >= 80 and kind <= 82:
 			_append_stair_geometry(Vector3(cell), kind, vertices, normals, colors, indices)
+			continue
+		if kind == 83 or kind == 84:
+			_append_door_geometry(Vector3(cell), kind, vertices, normals, colors, indices)
 			continue
 		for face_index in range(FACES.size()):
 			var face: Array = FACES[face_index]
@@ -792,7 +804,7 @@ func get_block(cell: Vector3i) -> int:
 	return int(blocks.get(cell, 0))
 
 func can_place_block(cell: Vector3i, kind: int) -> bool:
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 1 or kind > 82:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 1 or kind > 84:
 		return false
 	return not blocks.has(cell)
 
@@ -800,7 +812,7 @@ func set_block(cell: Vector3i, kind: int) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
 		return
 	var next_kind := maxi(0, kind)
-	if next_kind > 82:
+	if next_kind > 84:
 		return
 	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
 		rpc_id(1, "request_set_block", cell, next_kind)
@@ -824,7 +836,7 @@ func _apply_block_change(cell: Vector3i, kind: int) -> void:
 func request_set_block(cell: Vector3i, kind: int) -> void:
 	if not multiplayer.is_server():
 		return
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 82:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 84:
 		return
 	if cell.x < -WORLD_RADIUS - 64 or cell.x > WORLD_RADIUS + 64 or cell.z < -WORLD_RADIUS - 64 or cell.z > WORLD_RADIUS + 64:
 		return
@@ -833,7 +845,7 @@ func request_set_block(cell: Vector3i, kind: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func apply_remote_block(cell: Vector3i, kind: int) -> void:
-	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 82:
+	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 84:
 		return
 	_apply_block_change(cell, kind)
 
@@ -869,7 +881,7 @@ func receive_world_snapshot(chunk: Array, final_chunk: bool) -> void:
 		if entry is Array and entry.size() == 4:
 			var cell := Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))
 			var kind := int(entry[3])
-			if cell.y >= MIN_Y and cell.y <= MAX_Y and kind > 0 and kind <= 79:
+			if cell.y >= MIN_Y and cell.y <= MAX_Y and kind > 0 and kind <= 84:
 				blocks[cell] = kind
 	if final_chunk:
 		_snapshot_started = false
