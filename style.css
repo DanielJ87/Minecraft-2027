@@ -1,0 +1,50 @@
+* { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #101810;
+  color: #f4f7f2;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #285b32 0, #17251a 42%, #101810 78%);
+}
+.app { width: min(100% - 32px, 720px); margin: 0 auto; padding: 42px 0 28px; }
+.top { text-align: center; padding: 12px 8px 28px; }
+.logo { font-size: 54px; line-height: 1.2; }
+.eyebrow { color: #b9e7bd; font-size: 12px; letter-spacing: .18em; font-weight: 800; }
+h1 { margin: 12px 0; font-size: clamp(36px, 9vw, 58px); line-height: 1.02; }
+h1 span { color: #9de5a5; }
+.intro { color: #d0ddd0; max-width: 480px; margin: 16px auto 0; line-height: 1.6; }
+.panel {
+  display: flex; align-items: center; gap: 22px; padding: 24px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+  border-radius: 22px; box-shadow: 0 18px 50px rgba(0,0,0,.2);
+}
+.game-art {
+  flex: 0 0 104px; height: 104px; display: grid; place-items: center;
+  border-radius: 18px; background: linear-gradient(145deg, #7fca59, #285d2c);
+  font-size: 52px;
+}
+.details { flex: 1; min-width: 0; }
+.details h2 { margin: 0 0 5px; font-size: 24px; }
+.details p { margin: 0 0 18px; color: #c8d5c8; }
+.download-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 0 18px; border-radius: 12px;
+  background: #a5e6a8; color: #102313; font-weight: 800; text-decoration: none;
+}
+.download-button:hover { background: #c1f3c3; }
+.download-button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.notice { margin-top: 22px; padding: 22px; background: rgba(0,0,0,.22); border-radius: 18px; }
+.notice h2 { margin-top: 0; }
+.notice li { margin: 9px 0; color: #d7e2d7; line-height: 1.45; }
+.small { color: #b8c7b8; font-size: 13px; line-height: 1.55; margin-bottom: 0; }
+footer { text-align: center; color: #9eae9e; font-size: 12px; line-height: 1.5; padding: 24px 12px 0; }
+@media (max-width: 520px) {
+  .app { padding-top: 28px; }
+  .panel { flex-direction: column; text-align: center; }
+  .game-art { flex-basis: auto; width: 104px; }
+  .download-button { width: 100%; }
+}
