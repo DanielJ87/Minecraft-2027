@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'game/**'
+      - 'android-auth-plugin/**'
       - '.github/workflows/android-godot-apk.yml'
   pull_request:
     paths:
