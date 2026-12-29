@@ -740,13 +740,52 @@ func _dimension_save_path() -> String:
 	return "user://world_2027_dimension_%d.json" % dimension_id
 
 func save_world() -> bool:
+	# Escribe primero un archivo temporal y conserva una copia anterior.
+	# Así se reduce el riesgo de perder el mundo si Android cierra la app
+	# o se interrumpe el almacenamiento durante un guardado.
 	var entries: Array = []
 	for cell in blocks:
 		entries.append([cell.x, cell.y, cell.z, blocks[cell]])
-	var file := FileAccess.open(_dimension_save_path(), FileAccess.WRITE)
+	var target_path := _dimension_save_path()
+	var temporary_path := target_path + ".tmp"
+	var backup_path := target_path + ".bak"
+	var payload := JSON.stringify({
+		"version": 2,
+		"blocks": entries,
+		"dungeon_generated": dungeon_generation_applied or dimension_id == 0
+	})
+	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
 	if file == null:
+		push_warning("No se pudo abrir el archivo temporal del mundo: " + str(FileAccess.get_open_error()))
 		return false
-	file.store_string(JSON.stringify({"version": 2, "blocks": entries, "dungeon_generated": dungeon_generation_applied or dimension_id == 0}))
+	file.store_string(payload)
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+		push_warning("Falló la escritura del guardado temporal del mundo.")
+		return false
+
+	var target_absolute := ProjectSettings.globalize_path(target_path)
+	var temporary_absolute := ProjectSettings.globalize_path(temporary_path)
+	var backup_absolute := ProjectSettings.globalize_path(backup_path)
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(backup_absolute)
+	if FileAccess.file_exists(target_path):
+		var backup_error := DirAccess.rename_absolute(target_absolute, backup_absolute)
+		if backup_error != OK:
+			DirAccess.remove_absolute(temporary_absolute)
+			push_warning("No se pudo proteger el guardado anterior: " + str(backup_error))
+			return false
+	var commit_error := DirAccess.rename_absolute(temporary_absolute, target_absolute)
+	if commit_error != OK:
+		if FileAccess.file_exists(backup_path):
+			DirAccess.rename_absolute(backup_absolute, target_absolute)
+		push_warning("No se pudo finalizar el guardado del mundo: " + str(commit_error))
+		return false
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(backup_absolute)
 	return true
 
 func load_world() -> bool:
