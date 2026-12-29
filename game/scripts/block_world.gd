@@ -208,9 +208,9 @@ func _build_initial_world() -> void:
 						var edge := abs(dx) == 3 or abs(dz) == 3 or dy == 0 or dy == 3
 						var cell := center + Vector3i(dx, dy, dz)
 						if edge:
-						blocks[cell] = 3
-					else:
-						blocks.erase(cell)
+							blocks[cell] = 3
+						else:
+							blocks.erase(cell)
 			blocks[center + Vector3i(0, 1, 0)] = 40
 			blocks[center + Vector3i(2, 1, 2)] = 29
 	for x in range(-WORLD_RADIUS, WORLD_RADIUS):
