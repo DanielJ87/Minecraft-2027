@@ -43,6 +43,7 @@ func _ready() -> void:
 	_rebuild_mesh()
 	_spawn_creatures()
 	_spawn_hostile_creatures()
+	_spawn_dimension_guardian()
 	if dimension_id == 0:
 		_spawn_village_residents()
 		_spawn_farm_animals()
@@ -139,11 +140,43 @@ func _spawn_hostile_creatures() -> void:
 		enemy.set_script(creature_script)
 		enemy.name = "Hostile_%02d" % spawned
 		enemy.set("hostile", true)
+		enemy.set("dimension_id", dimension_id)
 		enemy.set("body_color", Color(0.30, 0.16, 0.19))
 		enemy.set("move_speed", 1.45)
 		enemy.position = Vector3(x, ground_y + 1.05, z)
 		add_child(enemy)
 		spawned += 1
+
+func _spawn_dimension_guardian() -> void:
+	if dimension_id == 0:
+		return
+	var creature_script: Script = load("res://scripts/creature.gd")
+	if creature_script == null:
+		return
+	var guardian := CharacterBody3D.new()
+	guardian.set_script(creature_script)
+	guardian.name = "Guardian_Dimension_%d" % dimension_id
+	guardian.set("hostile", true)
+	guardian.set("boss", true)
+	guardian.set("dimension_id", dimension_id)
+	match dimension_id:
+		1:
+			guardian.set("boss_name", "Coloso de Ceniza")
+			guardian.set("body_color", Color(0.65, 0.19, 0.08))
+			guardian.set("move_speed", 1.25)
+		2:
+			guardian.set("boss_name", "Guardián Celeste")
+			guardian.set("body_color", Color(0.18, 0.68, 0.82))
+			guardian.set("move_speed", 1.55)
+		3:
+			guardian.set("boss_name", "Devorador del Abismo")
+			guardian.set("body_color", Color(0.34, 0.10, 0.52))
+			guardian.set("move_speed", 1.10)
+	var boss_x := 16
+	var boss_z := 16
+	guardian.position = Vector3(boss_x, _height_at(boss_x, boss_z) + 1.2, boss_z)
+	add_child(guardian)
+
 
 func _biome_at(x: int, z: int) -> int:
 	var climate := sin(float(x) * 0.035) + cos(float(z) * 0.041) + sin(float(x - z) * 0.021) * 0.6
@@ -537,7 +570,7 @@ func get_dimension_name() -> String:
 	match dimension_id:
 		1: return "Reino de Ceniza"
 		2: return "Islas Celestes"
-	3: return "Abismo Cristalino"
+		3: return "Abismo Cristalino"
 	return "Mundo Principal"
 
 func switch_dimension(next_dimension: int) -> bool:
@@ -557,6 +590,7 @@ func switch_dimension(next_dimension: int) -> bool:
 	_rebuild_mesh()
 	_spawn_creatures()
 	_spawn_hostile_creatures()
+	_spawn_dimension_guardian()
 	if dimension_id == 0:
 		_spawn_village_residents()
 		_spawn_farm_animals()
