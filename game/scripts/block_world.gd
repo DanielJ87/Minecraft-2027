@@ -6,7 +6,9 @@ const MIN_Y := -4
 const MAX_Y := 18
 const WATER_LEVEL := 2
 const WATER_KIND := 8
-const SAVE_PATH := "user://world_2027.json"
+const LEGACY_SAVE_PATH := "user://world_2027.json"
+var dimension_id := 0
+var portal_position := Vector3.ZERO
 
 var blocks: Dictionary = {}
 var terrain_body: StaticBody3D
@@ -39,8 +41,9 @@ func _ready() -> void:
 		_rebuild_mesh()
 	_spawn_creatures()
 	_spawn_hostile_creatures()
-	_spawn_village_residents()
-	_spawn_farm_animals()
+	if dimension_id == 0:
+		_spawn_village_residents()
+		_spawn_farm_animals()
 
 
 
@@ -142,6 +145,10 @@ func _spawn_hostile_creatures() -> void:
 
 func _biome_at(x: int, z: int) -> int:
 	var climate := sin(float(x) * 0.035) + cos(float(z) * 0.041) + sin(float(x - z) * 0.021) * 0.6
+	if dimension_id == 1:
+		return 1
+	if dimension_id == 2:
+		return 2
 	if climate > 0.72:
 		return 1
 	if climate < -0.78:
@@ -149,6 +156,10 @@ func _biome_at(x: int, z: int) -> int:
 	return 0
 
 func _height_at(x: int, z: int) -> int:
+	if dimension_id == 1:
+		return int(round(3.0 + sin(float(x) * 0.16) * 2.5 + cos(float(z) * 0.12) * 2.0))
+	if dimension_id == 2:
+		return int(round(11.0 + sin(float(x) * 0.20) * 2.0 + cos(float(z) * 0.17) * 2.0))
 	var broad := sin(float(x) * 0.11) * 2.2 + cos(float(z) * 0.13) * 2.0
 	var detail := sin(float(x + z) * 0.31) * 0.8
 	var biome := _biome_at(x, z)
@@ -158,24 +169,34 @@ func _height_at(x: int, z: int) -> int:
 		broad *= 1.25
 	return int(round(2.0 + broad + detail))
 
+func _is_sky_island(x: int, z: int) -> bool:
+	for center in [Vector2i(0, 0), Vector2i(-15, -10), Vector2i(15, 11), Vector2i(-12, 15)]:
+		if Vector2(x - center.x, z - center.y).length() <= (8.0 if center == Vector2i(0, 0) else 6.0):
+			return true
+	return false
+
 func _build_initial_world() -> void:
 	for x in range(-WORLD_RADIUS, WORLD_RADIUS):
 		for z in range(-WORLD_RADIUS, WORLD_RADIUS):
+			if dimension_id == 2 and not _is_sky_island(x, z):
+				continue
 			var height := _height_at(x, z)
 			var biome := _biome_at(x, z)
-			for y in range(MIN_Y, height + 1):
+			var base_y := 6 if dimension_id == 2 else MIN_Y
+			for y in range(base_y, height + 1):
 				var kind := 3
 				if y == height:
-					kind = 6 if biome == 1 else (7 if biome == 2 else 1)
+					kind = 51 if dimension_id == 1 else (52 if dimension_id == 2 else (6 if biome == 1 else (7 if biome == 2 else 1)))
 				elif y >= height - 3:
-					kind = 6 if biome == 1 else 2
+					kind = 3 if dimension_id != 2 else 52
+
 				blocks[Vector3i(x, y, z)] = kind
 			if biome == 0 and abs(x) > 3 and abs(z) > 3 and _tree_roll(x, z) > 0.965:
 				_add_tree(x, height + 1, z)
 	var carved: Array[Vector3i] = []
 	for cell in blocks:
 		var surface := _height_at(cell.x, cell.z)
-		if cell.y < surface - 2 and cell.y > MIN_Y + 1 and cave_noise.get_noise_3d(float(cell.x), float(cell.y), float(cell.z)) > 0.43:
+		if dimension_id != 2 and cell.y < surface - 2 and cell.y > MIN_Y + 1 and cave_noise.get_noise_3d(float(cell.x), float(cell.y), float(cell.z)) > 0.43:
 			carved.append(cell)
 	for cell in carved:
 		blocks.erase(cell)
@@ -184,7 +205,19 @@ func _build_initial_world() -> void:
 		if int(blocks[cell]) != 3 or cell.y >= surface_height - 2:
 			continue
 		var ore_roll := abs(sin(float(cell.x * 127 + cell.y * 53 + cell.z * 311) * 0.173) * cos(float(cell.x * 29 - cell.y * 97 + cell.z * 71) * 0.119))
-		if cell.y < surface_height - 10 and ore_roll > 0.9985:
+		if dimension_id == 1 and cell.y < surface_height - 3 and ore_roll > 0.9975:
+			blocks[cell] = 55
+		elif dimension_id == 2 and ore_roll > 0.9975:
+			blocks[cell] = 56
+		elif cell.y < surface_height - 10 and ore_roll > 0.9994:
+			blocks[cell] = 47
+		elif cell.y < surface_height - 9 and ore_roll > 0.9992:
+			blocks[cell] = 48
+		elif cell.y < surface_height - 7 and ore_roll > 0.9990:
+			blocks[cell] = 49
+		elif cell.y < surface_height - 6 and ore_roll > 0.9988:
+			blocks[cell] = 50
+		elif cell.y < surface_height - 10 and ore_roll > 0.9985:
 			blocks[cell] = 28
 		elif cell.y < surface_height - 8 and ore_roll > 0.997:
 			blocks[cell] = 27
@@ -213,15 +246,18 @@ func _build_initial_world() -> void:
 							blocks.erase(cell)
 			blocks[center + Vector3i(0, 1, 0)] = 40
 			blocks[center + Vector3i(2, 1, 2)] = 29
-	for x in range(-WORLD_RADIUS, WORLD_RADIUS):
-		for z in range(-WORLD_RADIUS, WORLD_RADIUS):
-			var ground_height := _height_at(x, z)
-			if ground_height < WATER_LEVEL:
-				for y in range(ground_height + 1, WATER_LEVEL + 1):
-					var water_cell := Vector3i(x, y, z)
-					if not blocks.has(water_cell):
-						blocks[water_cell] = WATER_KIND
-	_build_villages()
+	if dimension_id == 0:
+		for x in range(-WORLD_RADIUS, WORLD_RADIUS):
+			for z in range(-WORLD_RADIUS, WORLD_RADIUS):
+				var ground_height := _height_at(x, z)
+				if ground_height < WATER_LEVEL:
+					for y in range(ground_height + 1, WATER_LEVEL + 1):
+						var water_cell := Vector3i(x, y, z)
+						if not blocks.has(water_cell):
+							blocks[water_cell] = WATER_KIND
+	if dimension_id == 0:
+		_build_villages()
+	_build_dimension_portal()
 
 
 func _build_villages() -> void:
@@ -373,6 +409,26 @@ func _color_for(kind: int, face_index: int) -> Color:
 		base = Color(0.20, 0.82, 0.90)
 	elif kind == 29:
 		base = Color(0.30, 0.31, 0.34)
+	elif kind == 47:
+		base = Color(0.78, 0.80, 0.84)
+	elif kind == 48:
+		base = Color(0.82, 0.12, 0.25)
+	elif kind == 49:
+		base = Color(0.55, 0.25, 0.88)
+	elif kind == 50:
+		base = Color(0.12, 0.58, 0.68)
+	elif kind == 51:
+		base = Color(0.22, 0.15, 0.16)
+	elif kind == 52:
+		base = Color(0.42, 0.70, 0.78)
+	elif kind == 53:
+		base = Color(0.26, 0.16, 0.34)
+	elif kind == 54:
+		base = Color(0.32, 0.10, 0.62)
+	elif kind == 55:
+		base = Color(0.96, 0.28, 0.08)
+	elif kind == 56:
+		base = Color(0.24, 0.88, 0.94)
 	elif kind == 40:
 		base = Color(0.48, 0.25, 0.09)
 	elif kind == 44:
@@ -425,6 +481,47 @@ func _rebuild_mesh() -> void:
 		collision.shape = mesh.create_trimesh_shape()
 		terrain_body.add_child(collision)
 
+func _build_dimension_portal() -> void:
+	var ground := _height_at(0, 3)
+	portal_position = Vector3(0, ground + 2.0, 3)
+	for y in range(0, 4):
+		blocks[Vector3i(-1, ground + y, 3)] = 53
+		blocks[Vector3i(1, ground + y, 3)] = 53
+	for x in range(-1, 2):
+		blocks[Vector3i(x, ground, 3)] = 53
+		blocks[Vector3i(x, ground + 4, 3)] = 53
+	for y in range(1, 4):
+		blocks[Vector3i(0, ground + y, 3)] = 54
+
+func is_near_portal(player_position: Vector3) -> bool:
+	return player_position.distance_to(portal_position) <= 4.5
+
+func get_spawn_position() -> Vector3:
+	return Vector3(0, _height_at(0, 0) + 1.2, 0)
+
+func get_dimension_id() -> int:
+	return dimension_id
+
+func switch_dimension(next_dimension: int) -> bool:
+	if next_dimension < 0 or next_dimension > 2 or next_dimension == dimension_id:
+		return false
+	save_world()
+	dimension_id = next_dimension
+	blocks.clear()
+	village_centers.clear()
+	for child in get_children():
+		if child != terrain_body and child != water_surface:
+			child.queue_free()
+	if not load_world():
+		_build_initial_world()
+		_rebuild_mesh()
+	_spawn_creatures()
+	_spawn_hostile_creatures()
+	if dimension_id == 0:
+		_spawn_village_residents()
+		_spawn_farm_animals()
+	return true
+
 func get_block(cell: Vector3i) -> int:
 	return int(blocks.get(cell, 0))
 
@@ -437,20 +534,26 @@ func set_block(cell: Vector3i, kind: int) -> void:
 		blocks[cell] = kind
 	_rebuild_mesh()
 
+func _dimension_save_path() -> String:
+	return "user://world_2027_dimension_%d.json" % dimension_id
+
 func save_world() -> bool:
 	var entries: Array = []
 	for cell in blocks:
 		entries.append([cell.x, cell.y, cell.z, blocks[cell]])
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(_dimension_save_path(), FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify({"version": 1, "blocks": entries}))
 	return true
 
 func load_world() -> bool:
-	if not FileAccess.file_exists(SAVE_PATH):
+	var path := _dimension_save_path()
+	if dimension_id == 0 and not FileAccess.file_exists(path) and FileAccess.file_exists(LEGACY_SAVE_PATH):
+		path = LEGACY_SAVE_PATH
+	if not FileAccess.file_exists(path):
 		return false
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return false
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
