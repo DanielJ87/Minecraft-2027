@@ -620,6 +620,9 @@ func _build_underground_dungeon() -> void:
 					blocks.erase(cell)
 	# Entrada oeste cerrada: necesita una llave antigua.
 	blocks[Vector3i(cx - 4, floor_y + 1, cz)] = 72
+	# Paso de la escalera hacia la cámara principal.
+	for y in range(floor_y + 1, floor_y + 4):
+		blocks.erase(Vector3i(cx + 4, y, cz))
 	# Trampas en el suelo de la cámara.
 	blocks[Vector3i(cx, floor_y, cz - 2)] = 71
 	blocks[Vector3i(cx + 2, floor_y, cz + 1)] = 71
@@ -636,6 +639,8 @@ func _build_underground_dungeon() -> void:
 				else:
 					blocks.erase(cell)
 	blocks[Vector3i(-9, floor_y + 1, cz)] = 40
+	for y in range(floor_y + 1, floor_y + 4):
+		blocks.erase(Vector3i(-5, y, cz))
 	# Escalera en zigzag simple que conecta la cámara con la superficie.
 	var steps := maxi(1, surface_y - floor_y)
 	for step in range(steps + 1):
