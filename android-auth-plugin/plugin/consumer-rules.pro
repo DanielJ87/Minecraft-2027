@@ -1,0 +1,2 @@
+-keep class com.minecraft2027.auth.M2027GoogleAuthPlugin { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
