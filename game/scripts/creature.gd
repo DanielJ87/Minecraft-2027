@@ -53,7 +53,7 @@ func _build_creature() -> void:
 	capsule.radius = 0.68 if boss else 0.31
 	capsule.height = 1.9 if boss else 0.92
 	collision.shape = capsule
-	collision.position.y = 0.48
+	collision.position.y = 0.95 if boss else 0.48
 	add_child(collision)
 
 	var body := MeshInstance3D.new()
