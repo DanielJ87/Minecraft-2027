@@ -10,8 +10,8 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana", "Mineral de plata", "Mineral de rubí", "Mineral de amatista", "Mineral de cobalto", "Basalto", "Piedra cristalina", "Marco dimensional", "Portal dimensional", "Mineral de brasa", "Cristal celeste", "Mineral de lapislázuli", "Mineral de obsidiana", "Mineral de piedra lunar", "Roca del abismo", "Piedra abisal", "Mineral de sombra", "Cristal del vacío", "Corazón de Ceniza", "Núcleo Celeste", "Corazón del Abismo"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana", "Mineral de plata", "Mineral de rubí", "Mineral de amatista", "Mineral de cobalto", "Basalto", "Piedra cristalina", "Marco dimensional", "Portal dimensional", "Mineral de brasa", "Cristal celeste", "Mineral de lapislázuli", "Mineral de obsidiana", "Mineral de piedra lunar", "Roca del abismo", "Piedra abisal", "Mineral de sombra", "Cristal del vacío", "Corazón de Ceniza", "Núcleo Celeste", "Corazón del Abismo", "Hoja de Brasa", "Lanza Celeste", "Filo del Vacío"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44, 47, 48, 49, 50, 51, 52, 55, 56, 57, 58, 59, 60, 61, 62, 63]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
@@ -36,7 +36,10 @@ const RECIPES := [
 	{"name": "Botas de hierro", "needs": {32: 4}, "output": 36, "amount": 1},
 	{"name": "Pico de hierro", "needs": {32: 3, 11: 2}, "output": 37, "amount": 1},
 	{"name": "Hacha de hierro", "needs": {32: 3, 11: 2}, "output": 38, "amount": 1},
-	{"name": "Espada de hierro", "needs": {32: 2, 11: 1}, "output": 39, "amount": 1}
+	{"name": "Espada de hierro", "needs": {32: 2, 11: 1}, "output": 39, "amount": 1},
+	{"name": "Hoja de Brasa", "needs": {64: 1, 55: 3, 11: 2}, "output": 67, "amount": 1},
+	{"name": "Lanza Celeste", "needs": {65: 1, 56: 3, 11: 2}, "output": 68, "amount": 1},
+	{"name": "Filo del Vacío", "needs": {66: 1, 63: 3, 11: 2}, "output": 69, "amount": 1}
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -1036,7 +1039,7 @@ func unequip_armor() -> void:
 		_update_health_hud()
 
 func _is_durable_item(item_id: int) -> bool:
-	return [14, 15, 17, 18, 19, 20, 21, 22, 23, 34, 35, 36, 37, 38, 39].has(item_id)
+	return [14, 15, 17, 18, 19, 20, 21, 22, 23, 34, 35, 36, 37, 38, 39, 67, 68, 69].has(item_id)
 
 func _max_durability(item_id: int) -> int:
 	match item_id:
@@ -1047,6 +1050,9 @@ func _max_durability(item_id: int) -> int:
 		34, 36: return 165
 		35: return 240
 		37, 38, 39: return 251
+		67: return 420
+		68: return 380
+		69: return 500
 	return 1
 
 func _item_is_usable(item_id: int) -> bool:
@@ -1148,13 +1154,16 @@ func eat_food() -> void:
 	_haptic_feedback(18)
 
 func _best_attack_weapon() -> int:
-	for item_id in [39, 15, 14]:
+	for item_id in [69, 67, 68, 39, 15, 14]:
 		if _item_is_usable(item_id):
 			return item_id
 	return 0
 
 func _current_attack_damage() -> int:
 	match _best_attack_weapon():
+		69: return 18
+		67: return 16
+		68: return 15
 		39: return 10
 		15: return 8
 		14: return 6
