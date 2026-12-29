@@ -10,8 +10,8 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0]
 const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
@@ -35,6 +35,9 @@ var health_label: Label
 var health := 20
 const MAX_HEALTH := 20
 var damage_cooldown := 0.0
+var attack_cooldown := 0.0
+const ATTACK_DAMAGE := 4
+const ATTACK_RANGE := 3.2
 var recipe_label: Label
 var recipe_index := 0
 var joystick_base: Panel
@@ -117,14 +120,15 @@ func _create_mobile_hud() -> void:
 	var actions := Control.new()
 	actions.name = "ActionButtons"
 	actions.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	actions.position = Vector2(-206, -172)
-	actions.size = Vector2(190, 145)
+	actions.position = Vector2(-206, -225)
+	actions.size = Vector2(190, 205)
 	layer.add_child(actions)
 	_add_action_button(actions, "TIPO", Vector2(0, 0), Vector2(54, 48), "cycle")
 	_add_action_button(actions, "GUARDAR", Vector2(57, 0), Vector2(54, 48), "save")
 	_add_action_button(actions, "SALTAR", Vector2(114, 0), Vector2(76, 54), "jump")
 	_add_action_button(actions, "ROMPER", Vector2(0, 72), Vector2(88, 54), "break")
 	_add_action_button(actions, "PONER", Vector2(98, 72), Vector2(88, 54), "place")
+	_add_action_button(actions, "ATACAR", Vector2(48, 140), Vector2(96, 54), "attack")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
@@ -297,7 +301,7 @@ func _load_controls_config() -> void:
 			button_layouts = saved_layouts
 
 func _poll_gamepad(joy_id: int) -> void:
-	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START}
+	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER}
 	for action_name in buttons:
 		var down := Input.is_joy_button_pressed(joy_id, int(buttons[action_name]))
 		if down and not bool(gamepad_buttons.get(action_name, false)):
@@ -356,6 +360,7 @@ func _run_mobile_action(action: String) -> void:
 		"save": _save_game()
 		"recipe": _cycle_recipe()
 		"craft": _craft_selected_recipe()
+		"attack": attack_target()
 
 func _select_next_block() -> void:
 	var current_index := PLACEABLE_BLOCKS.find(selected_block_kind)
@@ -438,6 +443,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cycle_recipe()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_C:
 		_craft_selected_recipe()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F:
+		attack_target()
 	elif event is InputEventScreenTouch:
 		if event.pressed and joystick_base != null and joystick_base.get_global_rect().grow(24).has_point(event.position) and joystick_touch_id == -1:
 			joystick_touch_id = event.index
@@ -474,6 +481,7 @@ func _is_in_water() -> bool:
 
 func _physics_process(delta: float) -> void:
 	damage_cooldown = maxf(0.0, damage_cooldown - delta)
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	var in_water := _is_in_water()
 	var jump_pressed := Input.is_action_just_pressed("jump") or mobile_jump
 	if in_water:
@@ -546,6 +554,30 @@ func break_or_place_block(place: bool) -> void:
 		inventory[mined_kind] += 1
 		_save_inventory()
 		_update_inventory_hud()
+
+func add_item(item_id: int, amount: int) -> void:
+	if item_id < 0 or item_id >= inventory.size() or amount <= 0:
+		return
+	inventory[item_id] += amount
+	_save_inventory()
+	_update_inventory_hud()
+
+func attack_target() -> void:
+	if attack_cooldown > 0.0:
+		return
+	attack_cooldown = 0.48
+	var from := camera.global_position
+	var to := from + -camera.global_transform.basis.z * ATTACK_RANGE
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [get_rid()]
+	query.collision_mask = 2
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var target: Object = hit.get("collider")
+	if target != null and target.has_method("take_hit"):
+		target.call("take_hit", ATTACK_DAMAGE)
+		_haptic_feedback(22)
 
 func _update_health_hud() -> void:
 	if health_label != null:
