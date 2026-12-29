@@ -1,15 +1,13 @@
 extends Node3D
 class_name VoxelWaterSurface
 
-var water_material := StandardMaterial3D.new()
+var water_material := ShaderMaterial.new()
 var water_mesh: MeshInstance3D
 
 func _ready() -> void:
-	water_material.albedo_color = Color(0.12, 0.48, 0.78, 0.62)
-	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	water_material.roughness = 0.18
-	water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var water_shader := Shader.new()
+	water_shader.code = "shader_type spatial;\nrender_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;\nuniform vec4 water_color : source_color = vec4(0.12, 0.48, 0.78, 0.62);\nvoid vertex() {\n float wave = sin((VERTEX.x + TIME * 1.2) * 2.4) * 0.025 + cos((VERTEX.z - TIME * 0.8) * 2.0) * 0.02;\n VERTEX.y += wave;\n}\nvoid fragment() {\n ALBEDO = water_color.rgb;\n ALPHA = water_color.a;\n ROUGHNESS = 0.18;\n METALLIC = 0.05;\n}\n"
+	water_material.shader = water_shader
 	water_mesh = MeshInstance3D.new()
 	water_mesh.name = "WaterMesh"
 	water_mesh.material_override = water_material
