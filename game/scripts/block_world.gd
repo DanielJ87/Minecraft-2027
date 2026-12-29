@@ -269,7 +269,7 @@ func _build_initial_world() -> void:
 		var is_mineable_rock := base_kind == 3 or (dimension_id == 2 and base_kind == 52) or (dimension_id == 3 and base_kind == 61)
 		if not is_mineable_rock or cell.y >= surface_height - 2:
 			continue
-		var ore_roll := abs(sin(float(cell.x * 127 + cell.y * 53 + cell.z * 311) * 0.173) * cos(float(cell.x * 29 - cell.y * 97 + cell.z * 71) * 0.119))
+		var ore_roll: float = abs(sin(float(cell.x * 127 + cell.y * 53 + cell.z * 311) * 0.173) * cos(float(cell.x * 29 - cell.y * 97 + cell.z * 71) * 0.119))
 		if dimension_id == 1 and cell.y < surface_height - 3 and ore_roll > 0.9975:
 			blocks[cell] = 55
 		elif dimension_id == 2 and ore_roll > 0.9975:
