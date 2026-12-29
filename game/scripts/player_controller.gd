@@ -1221,11 +1221,12 @@ func _toggle_door(cell: Vector3i) -> void:
 	if world_node == null:
 		return
 	var kind := int(world_node.call("get_block", cell))
+	var orientation := int(world_node.call("get_block_orientation", cell))
 	if kind == 83:
-		world_node.call("set_block", cell, 84)
+		world_node.call("set_block", cell, 84, orientation)
 		print("Puerta abierta.")
 	elif kind == 84:
-		world_node.call("set_block", cell, 83)
+		world_node.call("set_block", cell, 83, orientation)
 		print("Puerta cerrada.")
 	_haptic_feedback(25)
 
