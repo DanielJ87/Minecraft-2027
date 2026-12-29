@@ -10,9 +10,9 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
 	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
@@ -26,7 +26,17 @@ const RECIPES := [
 	{"name": "Pico de madera", "needs": {9: 3, 11: 2}, "output": 20, "amount": 1},
 	{"name": "Pico de piedra", "needs": {3: 3, 11: 2}, "output": 21, "amount": 1},
 	{"name": "Hacha de madera", "needs": {9: 3, 11: 2}, "output": 22, "amount": 1},
-	{"name": "Hacha de piedra", "needs": {3: 3, 11: 2}, "output": 23, "amount": 1}
+	{"name": "Hacha de piedra", "needs": {3: 3, 11: 2}, "output": 23, "amount": 1},
+	{"name": "Horno", "needs": {3: 8}, "output": 29, "amount": 1},
+	{"name": "Fundir cobre", "needs": {25: 1, 24: 1}, "output": 31, "amount": 1, "station": "furnace"},
+	{"name": "Fundir hierro", "needs": {26: 1, 24: 1}, "output": 32, "amount": 1, "station": "furnace"},
+	{"name": "Fundir oro", "needs": {27: 1, 24: 1}, "output": 33, "amount": 1, "station": "furnace"},
+	{"name": "Casco de hierro", "needs": {32: 5}, "output": 34, "amount": 1},
+	{"name": "Pechera de hierro", "needs": {32: 8}, "output": 35, "amount": 1},
+	{"name": "Botas de hierro", "needs": {32: 4}, "output": 36, "amount": 1},
+	{"name": "Pico de hierro", "needs": {32: 3, 11: 2}, "output": 37, "amount": 1},
+	{"name": "Hacha de hierro", "needs": {32: 3, 11: 2}, "output": 38, "amount": 1},
+	{"name": "Espada de hierro", "needs": {32: 2, 11: 1}, "output": 39, "amount": 1}
 ]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -401,6 +411,9 @@ func _update_recipe_hud() -> void:
 func _craft_selected_recipe() -> void:
 	var recipe: Dictionary = RECIPES[recipe_index]
 	var needs: Dictionary = recipe["needs"]
+	if recipe.get("station", "") == "furnace" and (inventory.size() <= 29 or inventory[29] <= 0):
+		print("Necesitas fabricar un horno antes de fundir minerales")
+		return
 	for item_id in needs:
 		if int(item_id) >= inventory.size() or inventory[int(item_id)] < int(needs[item_id]):
 			print("Materiales insuficientes para: " + str(recipe["name"]))
@@ -595,17 +608,22 @@ func break_or_place_block(place: bool) -> void:
 		_update_inventory_hud()
 
 func _required_mining_hits(kind: int) -> int:
+	var has_iron_pick := inventory.size() > 37 and inventory[37] > 0
 	var has_stone_pick := inventory.size() > 21 and inventory[21] > 0
 	var has_wood_pick := inventory.size() > 20 and inventory[20] > 0
 	var has_stone_axe := inventory.size() > 23 and inventory[23] > 0
 	var has_wood_axe := inventory.size() > 22 and inventory[22] > 0
 	if kind >= 24 and kind <= 28:
+		if has_iron_pick:
+			return 1
 		if has_stone_pick:
 			return 2
 		if has_wood_pick:
 			return 4
 		return 8
 	if kind == 3 or kind == 10:
+		if has_iron_pick:
+			return 1
 		if has_stone_pick:
 			return 1
 		if has_wood_pick:
@@ -626,10 +644,10 @@ func add_item(item_id: int, amount: int) -> void:
 
 func equip_armor() -> void:
 	var equipped := false
-	for item_id in [17, 18, 19]:
-		if armor_points < 7 and inventory.size() > item_id and inventory[item_id] > 0:
+	for item_id in [17, 18, 19, 34, 35, 36]:
+		if armor_points < 15 and inventory.size() > item_id and inventory[item_id] > 0:
 			inventory[item_id] -= 1
-			armor_points += 2 if item_id == 17 else (4 if item_id == 18 else 1)
+			armor_points += 2 if item_id == 17 or item_id == 34 else (4 if item_id == 18 or item_id == 35 else 1)
 			equipped = true
 	if equipped:
 		_save_inventory()
@@ -647,6 +665,8 @@ func eat_food() -> void:
 	_haptic_feedback(18)
 
 func _current_attack_damage() -> int:
+	if inventory.size() > 39 and inventory[39] > 0:
+		return 10
 	if inventory.size() > 15 and inventory[15] > 0:
 		return 8
 	if inventory.size() > 14 and inventory[14] > 0:
