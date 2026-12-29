@@ -24,6 +24,14 @@ Quedan fuera de alcance el chat por proximidad, los canales sociales externos y 
 - El servicio de chat y voz debe ser independiente del guardado local y no impedir jugar en solitario.
 - No contratar ni desplegar infraestructura paga sin autorización expresa del propietario.
 
+## Controles por jugador: silenciar y bloquear
+- **Silenciar:** opción individual para dejar de escuchar la voz de un jugador sin expulsarlo de la partida. El jugador silenciado puede seguir apareciendo en el chat de texto; silenciar no le envía una notificación.
+- **Bloquear:** opción individual más estricta que silencia su voz y oculta sus mensajes de texto para quien lo bloqueó. El sistema debe impedir la comunicación directa entre ambos dentro de los servicios del juego, sin expulsar automáticamente a ninguno de la partida.
+- La lista de jugadores silenciados y bloqueados debe guardarse en el perfil del usuario y sincronizarse entre sus dispositivos cuando la cuenta esté conectada.
+- Los controles deben estar disponibles desde la lista de jugadores y el chat, con confirmación clara antes de bloquear y una opción para desbloquear desde configuración.
+- El servidor debe aplicar las restricciones de bloqueo al entregar mensajes; ocultarlos solo en la interfaz no es suficiente. El silencio de voz puede aplicarse en el cliente receptor.
+- No informar al jugador afectado quién lo silenció o bloqueó.
+
 ## Seguridad y privacidad
 - Solicitar el permiso de micrófono solo al activar el chat de voz.
 - Push-to-talk o activación manual como comportamiento inicial; nada de transmisión automática al entrar a una partida.
