@@ -65,6 +65,11 @@ var inventory_label: Label
 var health_label: Label
 var health := 20
 const MAX_HEALTH := 20
+var hunger := 20
+const MAX_HUNGER := 20
+var hunger_tick_timer := 0.0
+var regeneration_timer := 0.0
+var hunger_label: Label
 var player_autosave_timer := 0.0
 var damage_cooldown := 0.0
 var attack_cooldown := 0.0
@@ -215,6 +220,21 @@ func _apply_character_starting_gear() -> void:
 
 func _process(delta: float) -> void:
 	player_autosave_timer += delta
+	hunger_tick_timer += delta
+	regeneration_timer += delta
+	if hunger_tick_timer >= 45.0:
+		hunger_tick_timer = 0.0
+		if hunger > 0:
+			hunger -= 1
+		else:
+			take_damage(1)
+		_update_health_hud()
+	if regeneration_timer >= 6.0:
+		regeneration_timer = 0.0
+		if hunger >= 18 and health < MAX_HEALTH:
+			hunger = maxi(0, hunger - 1)
+			health = mini(MAX_HEALTH, health + 1)
+			_update_health_hud()
 	if player_autosave_timer >= PLAYER_AUTOSAVE_INTERVAL:
 		player_autosave_timer = 0.0
 		_save_player_state()
@@ -237,6 +257,7 @@ func _load_player_state() -> void:
 		data = _read_player_state_file(PLAYER_STATE_PATH + ".bak")
 	if not data is Dictionary or int(data.get("version", 0)) != 1:
 		return
+	hunger = clampi(int(data.get("hunger", MAX_HUNGER)), 0, MAX_HUNGER)
 	var saved_dimension := clampi(int(data.get("dimension", 0)), 0, 3)
 	if world_node != null and int(world_node.call("get_dimension_id")) != saved_dimension:
 		if not bool(world_node.call("switch_dimension", saved_dimension)):
@@ -278,7 +299,8 @@ func _save_player_state() -> void:
 		"z": global_position.z,
 		"yaw": rotation.y,
 		"pitch": head.rotation.x,
-		"health": health
+		"health": health,
+		"hunger": hunger
 	}
 	var temporary_path := PLAYER_STATE_PATH + ".tmp"
 	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
@@ -337,6 +359,16 @@ func _create_mobile_hud() -> void:
 	inventory_label.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(inventory_label)
 	_update_inventory_hud()
+
+	hunger_label = Label.new()
+	hunger_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hunger_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hunger_label.position = Vector2(0, 76)
+	hunger_label.size = Vector2(420, 26)
+	hunger_label.add_theme_color_override("font_color", Color.WHITE)
+	hunger_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	layer.add_child(hunger_label)
+	_update_health_hud()
 
 	recipe_label = Label.new()
 	recipe_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1458,15 +1490,20 @@ func trade_with_resident() -> void:
 	_haptic_feedback(35)
 
 func eat_food() -> void:
-	if inventory.size() > 43 and inventory[43] > 0 and health <= MAX_HEALTH - 8:
+	if hunger >= MAX_HUNGER and health >= MAX_HEALTH:
+		return
+	if inventory.size() > 43 and inventory[43] > 0:
 		inventory[43] -= 1
-		health = mini(MAX_HEALTH, health + 8)
-	elif inventory.size() > 13 and inventory[13] > 0 and health < MAX_HEALTH:
+		hunger = mini(MAX_HUNGER, hunger + 7)
+		health = mini(MAX_HEALTH, health + 6)
+	elif inventory.size() > 13 and inventory[13] > 0:
 		inventory[13] -= 1
-		health = mini(MAX_HEALTH, health + 5)
+		hunger = mini(MAX_HUNGER, hunger + 4)
+		health = mini(MAX_HEALTH, health + 3)
 	else:
 		return
 	_save_inventory()
+	_save_player_state()
 	_update_inventory_hud()
 	_update_health_hud()
 	_haptic_feedback(18)
@@ -1508,6 +1545,8 @@ func attack_target() -> void:
 func _update_health_hud() -> void:
 	if health_label != null:
 		health_label.text = "Vida: " + str(health) + "/" + str(MAX_HEALTH) + "  |  Armadura: " + str(armor_points)
+	if hunger_label != null:
+		hunger_label.text = "Hambre: " + str(hunger) + "/" + str(MAX_HUNGER)
 
 func take_damage(amount: int) -> void:
 	if damage_cooldown > 0.0 or health <= 0:
