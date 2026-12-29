@@ -150,7 +150,7 @@ func _biome_at(x: int, z: int) -> int:
 	if dimension_id == 1:
 		return 1
 	if dimension_id == 2:
-		return 2
+		return 0
 	if climate > 0.72:
 		return 1
 	if climate < -0.78:
