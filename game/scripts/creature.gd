@@ -11,8 +11,13 @@ var direction := Vector3.ZERO
 var change_timer := 0.0
 var leg_pivots: Array[Node3D] = []
 var walk_phase := 0.0
+var player_node: Node3D
+var fleeing := false
 
 func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	player_node = get_tree().current_scene.get_node_or_null("Player")
 	rng.randomize()
 	_build_creature()
 	_choose_direction()
@@ -86,9 +91,18 @@ func _choose_direction() -> void:
 		change_timer = rng.randf_range(1.0, 2.4)
 
 func _physics_process(delta: float) -> void:
-	change_timer -= delta
-	if change_timer <= 0.0:
-		_choose_direction()
+	fleeing = false
+	if is_instance_valid(player_node):
+		var away := global_position - player_node.global_position
+		away.y = 0.0
+		if away.length() < 4.5 and away.length() > 0.01:
+			direction = away.normalized()
+			fleeing = true
+			change_timer = 0.5
+	if not fleeing:
+		change_timer -= delta
+		if change_timer <= 0.0:
+			_choose_direction()
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -96,8 +110,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.08
 
 	if direction.length_squared() > 0.01:
-		velocity.x = direction.x * move_speed
-		velocity.z = direction.z * move_speed
+		var current_speed := move_speed * (2.0 if fleeing else 1.0)
+		velocity.x = direction.x * current_speed
+		velocity.z = direction.z * current_speed
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 4.0)
 		walk_phase += delta * 7.0
 	else:
