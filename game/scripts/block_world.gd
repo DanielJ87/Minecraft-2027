@@ -39,6 +39,8 @@ func _ready() -> void:
 	if not load_world():
 		_build_initial_world()
 		_rebuild_mesh()
+	_build_dimension_portal()
+	_rebuild_mesh()
 	_spawn_creatures()
 	_spawn_hostile_creatures()
 	if dimension_id == 0:
@@ -257,7 +259,6 @@ func _build_initial_world() -> void:
 							blocks[water_cell] = WATER_KIND
 	if dimension_id == 0:
 		_build_villages()
-	_build_dimension_portal()
 
 
 func _build_villages() -> void:
@@ -502,6 +503,12 @@ func get_spawn_position() -> Vector3:
 func get_dimension_id() -> int:
 	return dimension_id
 
+func get_dimension_name() -> String:
+	match dimension_id:
+		1: return "Reino de Ceniza"
+		2: return "Islas Celestes"
+	return "Mundo Principal"
+
 func switch_dimension(next_dimension: int) -> bool:
 	if next_dimension < 0 or next_dimension > 2 or next_dimension == dimension_id:
 		return false
@@ -515,6 +522,8 @@ func switch_dimension(next_dimension: int) -> bool:
 	if not load_world():
 		_build_initial_world()
 		_rebuild_mesh()
+	_build_dimension_portal()
+	_rebuild_mesh()
 	_spawn_creatures()
 	_spawn_hostile_creatures()
 	if dimension_id == 0:
