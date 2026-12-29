@@ -39,6 +39,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Configurar Gradle para el complemento Android
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
+
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -58,6 +63,28 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
+
+      - name: Instalar plantilla Android Gradle de Godot
+        run: godot --headless --editor --path game --install-android-build-template
+
+      - name: Incorporar configuración Firebase privada si está disponible
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON" ]; then
+            mkdir -p game/android/build
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > game/android/build/google-services.json
+            echo "Configuración Firebase agregada al entorno de compilación."
+          else
+            echo "Falta el secreto FIREBASE_GOOGLE_SERVICES_JSON; la APK se compilará sin acceso Google activo."
+          fi
+
+      - name: Compilar puente nativo Google y Firebase para Godot 4.3
+        run: |
+          gradle --no-daemon -p android-auth-plugin :plugin:assembleRelease
+          mkdir -p game/addons/M2027GoogleAuth/bin/release
+          cp android-auth-plugin/plugin/build/outputs/aar/M2027GoogleAuth-release.aar game/addons/M2027GoogleAuth/bin/release/
+          test -s game/addons/M2027GoogleAuth/bin/release/M2027GoogleAuth-release.aar
 
       - name: Importar y validar proyecto Godot
         run: |
