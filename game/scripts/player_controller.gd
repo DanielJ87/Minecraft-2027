@@ -163,7 +163,7 @@ func _create_mobile_hud() -> void:
 	_add_action_button(actions, "ATACAR", Vector2(48, 140), Vector2(96, 54), "attack")
 	_add_action_button(actions, "COMER", Vector2(-4, 140), Vector2(48, 54), "eat")
 	_add_action_button(actions, "EQUIPAR", Vector2(-4, 78), Vector2(88, 54), "armor")
-	_add_action_button(actions, "ABRIR", Vector2(96, 140), Vector2(88, 54), "interact")
+	_add_action_button(recipe_buttons, "ABRIR", Vector2(316, 0), Vector2(92, 40), "interact")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
