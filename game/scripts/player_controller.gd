@@ -15,6 +15,10 @@ var touch_look_id := -1
 var last_touch_position := Vector2.ZERO
 var mobile_move := Vector2.ZERO
 var mobile_jump := false
+var selected_block_kind := 1
+var selected_label: Label
+
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas"]
 
 func _ready() -> void:
 	world_node = get_parent().get_node_or_null("World")
@@ -27,13 +31,24 @@ func _create_mobile_hud() -> void:
 	layer.name = "MobileHUD"
 	add_child(layer)
 
+	selected_label = Label.new()
+	selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
+	selected_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	selected_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	selected_label.position = Vector2(0, 18)
+	selected_label.size = Vector2(420, 34)
+	selected_label.add_theme_color_override("font_color", Color.WHITE)
+	selected_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	selected_label.add_theme_constant_override("shadow_offset_x", 2)
+	selected_label.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(selected_label)
+
 	var movement := Control.new()
 	movement.name = "MovementPad"
 	movement.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	movement.position = Vector2(24, -190)
 	movement.size = Vector2(190, 160)
 	layer.add_child(movement)
-
 	_add_hold_button(movement, "▲", Vector2(64, 0), Vector2(58, 52), "forward")
 	_add_hold_button(movement, "▼", Vector2(64, 106), Vector2(58, 52), "back")
 	_add_hold_button(movement, "◀", Vector2(0, 53), Vector2(58, 52), "left")
@@ -45,10 +60,11 @@ func _create_mobile_hud() -> void:
 	actions.position = Vector2(-206, -172)
 	actions.size = Vector2(190, 145)
 	layer.add_child(actions)
-	_add_action_button(actions, "SALTAR", Vector2(112, 0), Vector2(78, 54), "jump")
+	_add_action_button(actions, "TIPO", Vector2(0, 0), Vector2(54, 48), "cycle")
+	_add_action_button(actions, "GUARDAR", Vector2(57, 0), Vector2(54, 48), "save")
+	_add_action_button(actions, "SALTAR", Vector2(114, 0), Vector2(76, 54), "jump")
 	_add_action_button(actions, "ROMPER", Vector2(0, 72), Vector2(88, 54), "break")
 	_add_action_button(actions, "PONER", Vector2(98, 72), Vector2(88, 54), "place")
-	_add_action_button(actions, "GUARDAR", Vector2(52, 0), Vector2(54, 48), "save")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
@@ -83,9 +99,17 @@ func _run_mobile_action(action: String) -> void:
 		"jump": mobile_jump = true
 		"break": break_or_place_block(false)
 		"place": break_or_place_block(true)
+		"cycle": _select_next_block()
 		"save":
 			if world_node != null and world_node.call("save_world"):
 				print("Mundo guardado")
+
+func _select_next_block() -> void:
+	selected_block_kind += 1
+	if selected_block_kind >= BLOCK_NAMES.size():
+		selected_block_kind = 1
+	if selected_label != null:
+		selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
@@ -103,6 +127,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F5:
 		if world_node != null:
 			world_node.call("save_world")
+	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_5:
+		selected_block_kind = event.keycode - KEY_0
+		if selected_label != null:
+			selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
 	elif event is InputEventScreenTouch:
 		if event.pressed and touch_look_id == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
 			touch_look_id = event.index
@@ -154,7 +182,7 @@ func break_or_place_block(place: bool) -> void:
 		point -= normal * 0.05
 	var cell := Vector3i(roundi(point.x), roundi(point.y), roundi(point.z))
 	if place:
-		if global_position.distance_to(Vector3(cell)) <= reach:
-			world_node.call("set_block", cell, 1)
+		if global_position.distance_to(Vector3(cell)) <= reach and global_position.distance_to(Vector3(cell)) > 1.35:
+			world_node.call("set_block", cell, selected_block_kind)
 	else:
 		world_node.call("set_block", cell, 0)
