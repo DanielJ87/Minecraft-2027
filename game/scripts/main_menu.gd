@@ -27,6 +27,8 @@ func _ready() -> void:
         status_label.text = "Modo PC: acceso local disponible."
         play_button.disabled = false
         google_button.visible = false
+    if _android_login_required:
+        _on_auth_ready(GoogleAuth.is_ready(), GoogleAuth.status_message)
     $MenuPanel/Buttons/Play.grab_focus()
 
 func _on_auth_ready(ready: bool, message: String) -> void:
