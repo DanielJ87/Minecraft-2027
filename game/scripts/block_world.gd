@@ -21,6 +21,7 @@ var creature_scene_script: Script
 var village_centers: Array[Vector3i] = []
 var crop_growth_timer := 0.0
 var autosave_timer := 0.0
+var world_dirty := true
 const AUTOSAVE_INTERVAL := 60.0
 var dungeon_generation_applied := false
 
@@ -63,7 +64,7 @@ func _process(delta: float) -> void:
 	autosave_timer += delta
 	if autosave_timer >= AUTOSAVE_INTERVAL:
 		autosave_timer = 0.0
-		if not save_world():
+		if world_dirty and not save_world():
 			push_warning("No se pudo completar el guardado automático del mundo.")
 
 func _exit_tree() -> void:
@@ -78,6 +79,8 @@ func _regrow_village_crops() -> void:
 			if not blocks.has(crop_cell):
 				blocks[crop_cell] = 44
 				changed = true
+	if changed:
+		world_dirty = true
 	if changed:
 		_rebuild_mesh()
 
@@ -739,10 +742,15 @@ func get_block(cell: Vector3i) -> int:
 func set_block(cell: Vector3i, kind: int) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
 		return
-	if kind <= 0:
+	var previous_kind := int(blocks.get(cell, 0))
+	var next_kind := maxi(0, kind)
+	if previous_kind == next_kind:
+		return
+	if next_kind == 0:
 		blocks.erase(cell)
 	else:
-		blocks[cell] = kind
+		blocks[cell] = next_kind
+	world_dirty = true
 	_schedule_mesh_rebuild()
 
 func _schedule_mesh_rebuild() -> void:
@@ -801,6 +809,7 @@ func save_world() -> bool:
 		return false
 	if FileAccess.file_exists(backup_path):
 		DirAccess.remove_absolute(backup_absolute)
+	world_dirty = false
 	return true
 
 func load_world() -> bool:
@@ -824,6 +833,7 @@ func load_world() -> bool:
 		dungeon_generation_applied = true
 		save_world()
 	_rebuild_mesh()
+	world_dirty = false
 	return true
 
 func _read_world_data(path: String) -> Variant:
