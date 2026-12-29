@@ -4,9 +4,12 @@ extends Control
 @onready var background: TextureRect = $Background
 @onready var play_button: Button = $MenuPanel/Buttons/Play
 @onready var google_button: Button = $MenuPanel/Buttons/GoogleLogin
+@onready var update_button: Button = $MenuPanel/Buttons/Update
 
 var _android_login_required := false
 var _auth_ready := false
+var _update_checked := false
+var _update_required := false
 
 func _ready() -> void:
     if ResourceLoader.exists("res://assets/menu_bg.png"):
@@ -18,18 +21,33 @@ func _ready() -> void:
     GoogleAuth.auth_ready.connect(_on_auth_ready)
     GoogleAuth.auth_state_changed.connect(_on_auth_state_changed)
     GoogleAuth.auth_failure.connect(_on_auth_failure)
+    UpdateManager.check_finished.connect(_on_update_check_finished)
 
     google_button.visible = _android_login_required
-    play_button.disabled = _android_login_required
+    update_button.visible = false
+    play_button.disabled = true
     if _android_login_required:
-        status_label.text = "Comprobando cuenta de Google..."
-    else:
-        status_label.text = "Modo PC: acceso local disponible."
-        play_button.disabled = false
-        google_button.visible = false
-    if _android_login_required:
+        status_label.text = "Comprobando cuenta y actualizaciones..."
         _on_auth_ready(GoogleAuth.is_ready(), GoogleAuth.status_message)
+    else:
+        status_label.text = "Comprobando actualizaciones..."
+        google_button.visible = false
+    if UpdateManager.check_complete:
+        _on_update_check_finished(UpdateManager.update_required, "Comprobación de versiones completada.")
     $MenuPanel/Buttons/Play.grab_focus()
+
+func _on_update_check_finished(required: bool, message: String) -> void:
+    _update_checked = true
+    _update_required = required
+    update_button.visible = required
+    update_button.disabled = UpdateManager.package_url.is_empty()
+    if required:
+        status_label.text = "ACTUALIZACIÓN OBLIGATORIA " + UpdateManager.latest_version + "\n" + UpdateManager.release_notes
+        play_button.disabled = true
+        return
+    if not message.is_empty() and not message.begins_with("Juego actualizado"):
+        status_label.text = message
+    _refresh_play_access()
 
 func _on_auth_ready(ready: bool, message: String) -> void:
     _auth_ready = ready
@@ -44,14 +62,25 @@ func _on_auth_ready(ready: bool, message: String) -> void:
 func _on_auth_state_changed(signed_in: bool, user_data: Dictionary) -> void:
     if not _android_login_required:
         return
-    play_button.disabled = not signed_in
     if signed_in:
         var player_name := str(user_data.get("name", "Jugador"))
-        status_label.text = "Cuenta conectada: " + player_name
         google_button.text = "CERRAR SESIÓN"
+        if not _update_required:
+            status_label.text = "Cuenta conectada: " + player_name
     else:
-        status_label.text = "Iniciá sesión con Google para jugar y crear tu perfil."
         google_button.text = "INICIAR SESIÓN CON GOOGLE"
+        if not _update_required:
+            status_label.text = "Iniciá sesión con Google para jugar y crear tu perfil."
+    _refresh_play_access()
+
+func _refresh_play_access() -> void:
+    if not _update_checked or _update_required:
+        play_button.disabled = true
+        return
+    if _android_login_required:
+        play_button.disabled = not GoogleAuth.is_signed_in()
+    else:
+        play_button.disabled = false
 
 func _update_account_state() -> void:
     var signed_in := GoogleAuth.is_signed_in()
@@ -74,7 +103,16 @@ func _on_auth_failure(message: String) -> void:
     status_label.text = "No se pudo iniciar sesión: " + message
     google_button.disabled = not _auth_ready
 
+func _on_update_pressed() -> void:
+    if UpdateManager.package_url.is_empty():
+        status_label.text = "La actualización está anunciada, pero todavía no se publicó el instalador."
+        return
+    UpdateManager.open_update_page()
+
 func _on_play_pressed() -> void:
+    if _update_required or not _update_checked:
+        status_label.text = "Tenés que completar la actualización antes de jugar."
+        return
     if _android_login_required and not GoogleAuth.is_signed_in():
         status_label.text = "Primero iniciá sesión con tu cuenta Google."
         return
