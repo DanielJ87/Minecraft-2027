@@ -10,9 +10,9 @@ class_name VoxelPlayer
 @onready var camera: Camera3D = $Head/Camera3D
 
 const INVENTORY_PATH := "user://inventory_2027.json"
-const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana"]
-const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44]
+const BLOCK_NAMES := ["", "Césped", "Tierra", "Piedra", "Madera", "Hojas", "Arena", "Nieve", "Agua", "Tablones", "Ladrillos de piedra", "Palos", "Mesa de trabajo", "Carne", "Espada de madera", "Espada de piedra", "Cuero", "Casco de cuero", "Pechera de cuero", "Botas de cuero", "Pico de madera", "Pico de piedra", "Hacha de madera", "Hacha de piedra", "Mineral de carbón", "Mineral de cobre", "Mineral de hierro", "Mineral de oro", "Mineral de diamante", "Horno", "Lingote de carbón", "Lingote de cobre", "Lingote de hierro", "Lingote de oro", "Casco de hierro", "Pechera de hierro", "Botas de hierro", "Pico de hierro", "Hacha de hierro", "Espada de hierro", "Cofre antiguo", "Trigo", "Esmeralda", "Pan", "Cultivo de trigo", "Tierra de cultivo", "Lana", "Mineral de plata", "Mineral de rubí", "Mineral de amatista", "Mineral de cobalto", "Basalto", "Piedra cristalina", "Marco dimensional", "Portal dimensional", "Mineral de brasa", "Cristal celeste"]
+const STARTER_ITEMS := [0, 24, 32, 24, 12, 16, 24, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+const PLACEABLE_BLOCKS := [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 24, 25, 26, 27, 28, 29, 40, 44, 47, 48, 49, 50, 51, 52, 55, 56]
 const RECIPES := [
 	{"name": "4 tablones", "needs": {4: 1}, "output": 9, "amount": 4},
 	{"name": "4 palos", "needs": {9: 2}, "output": 11, "amount": 4},
@@ -144,6 +144,7 @@ func _create_mobile_hud() -> void:
 	_add_action_button(recipe_buttons, "COMERCIAR", Vector2(0, 0), Vector2(104, 40), "trade")
 	_add_action_button(recipe_buttons, "RECETA", Vector2(110, 0), Vector2(92, 40), "recipe")
 	_add_action_button(recipe_buttons, "FABRICAR", Vector2(210, 0), Vector2(100, 40), "craft")
+	_add_action_button(recipe_buttons, "PORTAL", Vector2(314, 0), Vector2(100, 40), "portal")
 	_update_recipe_hud()
 
 	_create_virtual_joystick(layer)
@@ -349,7 +350,7 @@ func _load_controls_config() -> void:
 			button_layouts = saved_layouts
 
 func _poll_gamepad(joy_id: int) -> void:
-	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER, "armor": JOY_BUTTON_DPAD_UP, "interact": JOY_BUTTON_RIGHT_STICK, "inventory": JOY_BUTTON_BACK, "trade": JOY_BUTTON_DPAD_RIGHT}
+	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER, "armor": JOY_BUTTON_DPAD_UP, "interact": JOY_BUTTON_RIGHT_STICK, "inventory": JOY_BUTTON_BACK, "trade": JOY_BUTTON_DPAD_RIGHT, "portal": JOY_BUTTON_DPAD_LEFT}
 	for action_name in buttons:
 		var down := Input.is_joy_button_pressed(joy_id, int(buttons[action_name]))
 		if down and not bool(gamepad_buttons.get(action_name, false)):
@@ -362,6 +363,7 @@ func _poll_gamepad(joy_id: int) -> void:
 				"attack": attack_target()
 				"eat": eat_food()
 				"armor": equip_armor()
+				"portal": use_portal()
 		"interact": interact_with_chest()
 		"inventory": _toggle_inventory()
 		"interact": interact_with_chest()
@@ -418,6 +420,7 @@ func _run_mobile_action(action: String) -> void:
 		"attack": attack_target()
 		"eat": eat_food()
 		"armor": equip_armor()
+		"portal": use_portal()
 		"interact": interact_with_chest()
 		"inventory": _toggle_inventory()
 		"trade": trade_with_resident()
@@ -459,7 +462,8 @@ func _craft_selected_recipe() -> void:
 
 func _update_inventory_hud() -> void:
 	if selected_label != null:
-		selected_label.text = "Bloque: " + BLOCK_NAMES[selected_block_kind]
+		var dimension_name := str(world_node.call("get_dimension_name")) if world_node != null else "Mundo Principal"
+		selected_label.text = "Dimensión: " + dimension_name + " | Bloque: " + BLOCK_NAMES[selected_block_kind]
 	if inventory_label != null and inventory.size() >= BLOCK_NAMES.size():
 		inventory_label.text = "Cantidad: " + str(inventory[selected_block_kind]) + "  |  TIPO: cambiar bloque"
 	if inventory_panel != null and inventory_panel.visible:
@@ -643,6 +647,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		equip_armor()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_T:
 		trade_with_resident()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_P:
+		use_portal()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_H:
 		if chest_panel != null and chest_panel.visible:
 			_close_chest()
@@ -781,6 +787,23 @@ func break_or_place_block(place: bool) -> void:
 		_save_inventory()
 		_update_inventory_hud()
 
+
+func use_portal() -> void:
+	if world_node == null or not world_node.has_method("is_near_portal"):
+		return
+	if not bool(world_node.call("is_near_portal", global_position)):
+		print("Acercate al portal dimensional para viajar.")
+		return
+	var current_dimension := int(world_node.call("get_dimension_id"))
+	var next_dimension := (current_dimension + 1) % 3
+	if bool(world_node.call("switch_dimension", next_dimension)):
+		global_position = world_node.call("get_spawn_position")
+		velocity = Vector3.ZERO
+		mining_target = Vector3i(2147483647, 2147483647, 2147483647)
+		mining_hits = 0
+		_update_inventory_hud()
+		print("Viajaste a: " + str(world_node.call("get_dimension_name")))
+		_haptic_feedback(60)
 
 func _chest_key(cell: Vector3i) -> String:
 	return "%d,%d,%d" % [cell.x, cell.y, cell.z]
@@ -925,7 +948,7 @@ func _required_mining_hits(kind: int) -> int:
 	var has_wood_pick := _item_is_usable(20)
 	var has_stone_axe := _item_is_usable(23)
 	var has_wood_axe := _item_is_usable(22)
-	if kind >= 24 and kind <= 28:
+	if (kind >= 24 and kind <= 28) or (kind >= 47 and kind <= 50) or kind == 55 or kind == 56:
 		if has_iron_pick:
 			return 1
 		if has_stone_pick:
@@ -1068,7 +1091,7 @@ func _consume_attack_weapon() -> void:
 
 func _consume_mining_tool(kind: int) -> void:
 	var tool_id := 0
-	if (kind >= 24 and kind <= 28) or kind == 3 or kind == 10:
+	if (kind >= 24 and kind <= 28) or (kind >= 47 and kind <= 50) or kind == 55 or kind == 56 or kind == 3 or kind == 10:
 		for candidate in [37, 21, 20]:
 			if _item_is_usable(candidate):
 				tool_id = candidate
