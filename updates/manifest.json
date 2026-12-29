@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "latest_version": "0.1.0",
+  "minimum_supported_version": "0.1.0",
+  "mandatory": false,
+  "package_type": "android_apk",
+  "package_url": "",
+  "package_size_bytes": 0,
+  "sha256": "",
+  "release_notes": "Versión inicial del juego."
+}
