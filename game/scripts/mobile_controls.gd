@@ -23,7 +23,7 @@ func _build_controls() -> void:
 	var root := Control.new()
 	root.name = "TouchControls"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
 
 	# Joystick flotante en la esquina inferior izquierda.
@@ -70,6 +70,7 @@ func _build_controls() -> void:
 	# Barra rápida inferior, con selección real del bloque.
 	var hotbar := HBoxContainer.new()
 	hotbar.name = "Hotbar"
+	hotbar.mouse_filter = Control.MOUSE_FILTER_STOP
 	hotbar.anchor_left = 0.5
 	hotbar.anchor_right = 0.5
 	hotbar.anchor_top = 1.0
@@ -84,6 +85,7 @@ func _build_controls() -> void:
 		slot.text = ["■", "▧", "◈", "▦", "□", "▤", "◆", "⋯"][i]
 		slot.custom_minimum_size = Vector2(43, 44)
 		slot.focus_mode = Control.FOCUS_NONE
+		slot.mouse_filter = Control.MOUSE_FILTER_STOP
 		slot.add_theme_font_size_override("font_size", 22)
 		_style_button(slot, i == 0)
 		slot.pressed.connect(func(): _select_hotbar_slot(i))
@@ -103,6 +105,7 @@ func _add_button(root: Control, glyph: String, offset: Vector2, button_size: Vec
 	button.size = button_size
 	button.text = glyph
 	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
 	button.add_theme_font_size_override("font_size", 30)
 	button.add_theme_color_override("font_color", Color(0.10, 0.11, 0.12, 0.95))
 	button.add_theme_color_override("font_pressed_color", Color(0.02, 0.03, 0.04, 1.0))
