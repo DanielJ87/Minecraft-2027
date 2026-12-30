@@ -72,6 +72,9 @@ var mobile_move := Vector2.ZERO
 var mobile_jump := false
 var mobile_run := false
 var mobile_crouch := false
+var mobile_defend := false
+var mobile_mining := false
+var mobile_mining_timer := 0.0
 var selected_block_kind := 1
 var inventory: Array[int] = []
 var selected_label: Label
@@ -278,6 +281,13 @@ func _process(delta: float) -> void:
 	if player_autosave_timer >= PLAYER_AUTOSAVE_INTERVAL:
 		player_autosave_timer = 0.0
 		_save_player_state()
+	if mobile_mining:
+		mobile_mining_timer -= delta
+		if mobile_mining_timer <= 0.0:
+			break_or_place_block(false)
+			mobile_mining_timer = 0.28
+	else:
+		mobile_mining_timer = 0.0
 	if multiplayer.multiplayer_peer != null:
 		network_sync_timer += delta
 		if network_sync_timer >= NETWORK_SYNC_INTERVAL:
@@ -474,20 +484,21 @@ func _create_mobile_hud() -> void:
 	var actions := Control.new()
 	actions.name = "ActionButtons"
 	actions.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	actions.position = Vector2(-212, -244)
-	actions.size = Vector2(200, 226)
+	actions.position = Vector2(-212, -300)
+	actions.size = Vector2(200, 282)
 	layer.add_child(actions)
 	# Controles principales: mantener CORRER y AGACHARSE; los demás son de toque.
 	_add_hold_action_button(actions, "CORRER", Vector2(0, 0), Vector2(96, 50), "run")
 	_add_hold_action_button(actions, "AGACHARSE", Vector2(102, 0), Vector2(96, 50), "crouch")
 	_add_action_button(actions, "SALTAR", Vector2(0, 56), Vector2(96, 50), "jump")
 	_add_action_button(actions, "ATACAR", Vector2(102, 56), Vector2(96, 50), "attack")
-	_add_action_button(actions, "MINAR", Vector2(0, 112), Vector2(96, 50), "break")
+	_add_hold_action_button(actions, "MINAR", Vector2(0, 112), Vector2(96, 50), "mine")
 	_add_action_button(actions, "PONER BLOQUES", Vector2(102, 112), Vector2(96, 50), "place")
-	_add_action_button(actions, "TIPO", Vector2(0, 170), Vector2(46, 42), "cycle")
-	_add_action_button(actions, "GUARDAR", Vector2(50, 170), Vector2(58, 42), "save")
-	_add_action_button(actions, "COMER", Vector2(112, 170), Vector2(42, 42), "eat")
-	_add_action_button(actions, "ARMAD.", Vector2(158, 170), Vector2(42, 42), "armor")
+	_add_hold_action_button(actions, "DEFENDER", Vector2(0, 168), Vector2(96, 50), "defend")
+	_add_action_button(actions, "COMER", Vector2(102, 168), Vector2(96, 50), "eat")
+	_add_action_button(actions, "TIPO", Vector2(0, 226), Vector2(46, 42), "cycle")
+	_add_action_button(actions, "GUARDAR", Vector2(50, 226), Vector2(68, 42), "save")
+	_add_action_button(actions, "ARMAD.", Vector2(122, 226), Vector2(76, 42), "armor")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
@@ -523,6 +534,11 @@ func _set_mobile_hold(action: String, pressed: bool) -> void:
 	match action:
 		"run": mobile_run = pressed
 		"crouch": mobile_crouch = pressed
+		"mine":
+			mobile_mining = pressed
+			if pressed:
+				mobile_mining_timer = 0.0
+		"defend": mobile_defend = pressed
 
 func _add_action_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, action: String) -> void:
 	var button := Button.new()
@@ -1716,7 +1732,9 @@ func _update_health_hud() -> void:
 func take_damage(amount: int) -> void:
 	if damage_cooldown > 0.0 or health <= 0:
 		return
-	var reduced_damage := maxi(1, amount - int(ceil(float(armor_points) * 0.18)))
+	var armor_reduction := int(ceil(float(armor_points) * 0.18))
+	var shield_reduction := int(ceil(float(amount) * 0.5)) if mobile_defend else 0
+	var reduced_damage := maxi(1, amount - armor_reduction - shield_reduction)
 	health = maxi(0, health - reduced_damage)
 	_damage_equipped_armor()
 	damage_cooldown = 1.0
