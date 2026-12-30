@@ -70,6 +70,8 @@ var touch_look_id := -1
 var last_touch_position := Vector2.ZERO
 var mobile_move := Vector2.ZERO
 var mobile_jump := false
+var mobile_run := false
+var mobile_crouch := false
 var selected_block_kind := 1
 var inventory: Array[int] = []
 var selected_label: Label
@@ -138,7 +140,7 @@ func _ready() -> void:
 		multiplayer.peer_disconnected.connect(_on_remote_peer_disconnected)
 	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
 		call_deferred("_send_network_state")
-	if OS.has_feature("mobile"):
+	if _is_mobile_platform():
 		_create_mobile_hud()
 
 
@@ -370,7 +372,14 @@ func _save_player_state() -> void:
 	if FileAccess.file_exists(PLAYER_STATE_PATH + ".bak"):
 		DirAccess.remove_absolute(backup_absolute)
 
+	# El HUD se crea una sola vez para evitar duplicados.
+func _is_mobile_platform() -> bool:
+	var platform := OS.get_name()
+	return platform == "Android" or platform == "iOS" or OS.has_feature("mobile")
+
 func _create_mobile_hud() -> void:
+	if get_node_or_null("MobileHUD") != null:
+		return
 	var layer := CanvasLayer.new()
 	layer.name = "MobileHUD"
 	add_child(layer)
@@ -430,6 +439,17 @@ func _create_mobile_hud() -> void:
 	_update_recipe_hud()
 
 	_create_virtual_joystick(layer)
+	var walk_hint := Label.new()
+	walk_hint.text = "CAMINAR"
+	walk_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	walk_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	walk_hint.position = Vector2(30, -216) + joystick_offset
+	walk_hint.size = Vector2(132, 24)
+	walk_hint.add_theme_color_override("font_color", Color.WHITE)
+	walk_hint.add_theme_color_override("font_shadow_color", Color.BLACK)
+	walk_hint.add_theme_constant_override("shadow_offset_x", 2)
+	walk_hint.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(walk_hint)
 	var config_button := Button.new()
 	config_button.text = "⚙"
 	config_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -448,17 +468,20 @@ func _create_mobile_hud() -> void:
 	var actions := Control.new()
 	actions.name = "ActionButtons"
 	actions.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	actions.position = Vector2(-206, -225)
-	actions.size = Vector2(190, 205)
+	actions.position = Vector2(-212, -244)
+	actions.size = Vector2(200, 226)
 	layer.add_child(actions)
-	_add_action_button(actions, "TIPO", Vector2(0, 0), Vector2(52, 48), "cycle")
-	_add_action_button(actions, "GUARDAR", Vector2(56, 0), Vector2(54, 48), "save")
-	_add_action_button(actions, "SALTAR", Vector2(114, 0), Vector2(76, 54), "jump")
-	_add_action_button(actions, "ROMPER", Vector2(0, 72), Vector2(88, 54), "break")
-	_add_action_button(actions, "PONER", Vector2(96, 72), Vector2(88, 54), "place")
-	_add_action_button(actions, "COMER", Vector2(0, 140), Vector2(52, 54), "eat")
-	_add_action_button(actions, "ATACAR", Vector2(56, 140), Vector2(78, 54), "attack")
-	_add_action_button(actions, "EQUIPAR", Vector2(138, 140), Vector2(52, 54), "armor")
+	# Controles principales: mantener CORRER y AGACHARSE; los demás son de toque.
+	_add_hold_action_button(actions, "CORRER", Vector2(0, 0), Vector2(96, 50), "run")
+	_add_hold_action_button(actions, "AGACHARSE", Vector2(102, 0), Vector2(96, 50), "crouch")
+	_add_action_button(actions, "SALTAR", Vector2(0, 56), Vector2(96, 50), "jump")
+	_add_action_button(actions, "ATACAR", Vector2(102, 56), Vector2(96, 50), "attack")
+	_add_action_button(actions, "MINAR", Vector2(0, 112), Vector2(96, 50), "break")
+	_add_action_button(actions, "PONER BLOQUES", Vector2(102, 112), Vector2(96, 50), "place")
+	_add_action_button(actions, "TIPO", Vector2(0, 170), Vector2(46, 42), "cycle")
+	_add_action_button(actions, "GUARDAR", Vector2(50, 170), Vector2(58, 42), "save")
+	_add_action_button(actions, "COMER", Vector2(112, 170), Vector2(42, 42), "eat")
+	_add_action_button(actions, "ARMAD.", Vector2(158, 170), Vector2(42, 42), "armor")
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
@@ -471,6 +494,29 @@ func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_
 	parent.add_child(button)
 	button.button_down.connect(func(): _set_mobile_direction(direction, true))
 	button.button_up.connect(func(): _set_mobile_direction(direction, false))
+
+func _add_hold_action_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, action: String) -> void:
+	var button := Button.new()
+	button.text = label_text
+	button.position = pos
+	if button_layouts.has(action):
+		button.position = button_layouts[action]
+	button.size = button_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.modulate = Color(1, 1, 1, controls_opacity)
+	button.add_to_group("mobile_control_buttons")
+	button.add_to_group("mobile_action_buttons")
+	parent.add_child(button)
+	button.gui_input.connect(func(event: InputEvent): _handle_button_layout_input(button, action, event))
+	button.button_down.connect(func(): _set_mobile_hold(action, true))
+	button.button_up.connect(func(): _set_mobile_hold(action, false))
+
+func _set_mobile_hold(action: String, pressed: bool) -> void:
+	if edit_controls_mode:
+		return
+	match action:
+		"run": mobile_run = pressed
+		"crouch": mobile_crouch = pressed
 
 func _add_action_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, action: String) -> void:
 	var button := Button.new()
@@ -654,6 +700,8 @@ func _poll_gamepad(joy_id: int) -> void:
 		if down and not bool(gamepad_buttons.get(action_name, false)):
 			match action_name:
 				"jump": mobile_jump = true
+		"run": mobile_run = true
+		"crouch": mobile_crouch = true
 				"break": break_or_place_block(false)
 				"place": break_or_place_block(true)
 				"cycle": _select_next_block()
@@ -668,7 +716,7 @@ func _poll_gamepad(joy_id: int) -> void:
 		gamepad_buttons[action_name] = down
 
 func _haptic_feedback(duration_ms: int) -> void:
-	if OS.has_feature("mobile"):
+	if _is_mobile_platform():
 		Input.vibrate_handheld(duration_ms)
 func _set_mobile_direction(direction: String, pressed: bool) -> void:
 	match direction:
@@ -870,7 +918,7 @@ func _close_inventory() -> void:
 	if inventory_panel != null:
 		inventory_panel.visible = false
 	inventory_open = false
-	if not OS.has_feature("mobile") and (chest_panel == null or not chest_panel.visible):
+	if not _is_mobile_platform() and (chest_panel == null or not chest_panel.visible):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _load_inventory() -> void:
@@ -1064,7 +1112,8 @@ func _physics_process(delta: float) -> void:
 			_rotate_view(right_stick * 12.0)
 		_poll_gamepad(joy_id)
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var movement_speed := walk_speed * (0.62 if in_water else 1.0)
+	var movement_multiplier := 0.45 if mobile_crouch else (1.65 if mobile_run else 1.0)
+	var movement_speed := walk_speed * movement_multiplier * (0.62 if in_water else 1.0)
 	if direction:
 		velocity.x = direction.x * movement_speed
 		velocity.z = direction.z * movement_speed
@@ -1401,7 +1450,7 @@ func _close_chest() -> void:
 	if chest_panel != null:
 		chest_panel.visible = false
 	current_chest_key = ""
-	if not OS.has_feature("mobile"):
+	if not _is_mobile_platform():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _required_mining_hits(kind: int) -> int:
