@@ -166,4 +166,4 @@ func _tap_action(action: String) -> void:
 func _select_hotbar_slot(index: int) -> void:
 	if is_instance_valid(player):
 		player.set("selected_block_kind", index + 1)
-		player.call("_refresh_inventory_ui")
+		player.call("_update_inventory_hud")
