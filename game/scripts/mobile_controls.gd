@@ -6,7 +6,8 @@ var player: Node
 var joystick_base: Panel
 var joystick_knob: Panel
 var joystick_touch_id := -1
-var joystick_radius := 48.0
+var joystick_radius := 58.0
+var joystick_deadzone := 0.12
 
 func _ready() -> void:
 	layer = 20
@@ -130,22 +131,29 @@ func _input(event: InputEvent) -> void:
 	if joystick_base == null or not is_instance_valid(player):
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and joystick_touch_id == -1 and joystick_base.get_global_rect().grow(28.0).has_point(event.position):
+		if event.pressed and joystick_touch_id == -1 and joystick_base.get_global_rect().grow(36.0).has_point(event.position):
 			joystick_touch_id = event.index
 			_update_joystick(event.position)
+			get_viewport().set_input_as_handled()
 		elif not event.pressed and event.index == joystick_touch_id:
 			joystick_touch_id = -1
 			player.set("mobile_move", Vector2.ZERO)
 			_reset_knob()
+			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and event.index == joystick_touch_id:
 		_update_joystick(event.position)
+		get_viewport().set_input_as_handled()
 
 func _update_joystick(screen_position: Vector2) -> void:
-	var center := joystick_base.global_position + joystick_base.size * 0.5
+	var center := joystick_base.get_global_rect().get_center()
 	var offset := screen_position - center
-	if offset.length() > joystick_radius:
-		offset = offset.normalized() * joystick_radius
-	player.set("mobile_move", Vector2(offset.x, offset.y) / joystick_radius)
+	var travel := minf(joystick_radius, minf(joystick_base.size.x, joystick_base.size.y) * 0.38)
+	if offset.length() > travel:
+		offset = offset.normalized() * travel
+	var movement := Vector2(offset.x, -offset.y) / travel
+	if movement.length() < joystick_deadzone:
+		movement = Vector2.ZERO
+	player.set("mobile_move", movement.limit_length(1.0))
 	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5 + offset
 
 func _reset_knob() -> void:
