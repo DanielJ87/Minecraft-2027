@@ -1,11 +1,12 @@
 extends CanvasLayer
-## Controles táctiles independientes del HUD del jugador.
-## Se instancia directamente en gameplay.tscn para que su creación no dependa
-## del método _create_mobile_hud() del controlador del personaje.
+## Controles táctiles estilo Minecraft Bedrock: joystick analógico y botones circulares.
+## Los toques del joystick se procesan aquí y se envían al controlador del jugador.
 
 var player: Node
 var joystick_base: Panel
 var joystick_knob: Panel
+var joystick_touch_id := -1
+var joystick_radius := 48.0
 
 func _ready() -> void:
 	layer = 20
@@ -15,7 +16,7 @@ func _ready() -> void:
 		push_error("MobileControls: no se encontró el nodo Player.")
 		return
 	_build_controls()
-	print("MINECRAFT-2027: controles táctiles independientes creados.")
+	print("MINECRAFT-2027: joystick analógico y controles táctiles activos.")
 
 func _build_controls() -> void:
 	var root := Control.new()
@@ -24,126 +25,145 @@ func _build_controls() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
+	# Joystick flotante en la esquina inferior izquierda.
 	joystick_base = Panel.new()
 	joystick_base.name = "VirtualJoystick"
 	joystick_base.anchor_left = 0.0
 	joystick_base.anchor_top = 1.0
 	joystick_base.anchor_right = 0.0
 	joystick_base.anchor_bottom = 1.0
-	joystick_base.offset_left = 24.0
-	joystick_base.offset_top = -176.0
-	joystick_base.offset_right = 160.0
-	joystick_base.offset_bottom = -40.0
+	joystick_base.offset_left = 54.0
+	joystick_base.offset_top = -210.0
+	joystick_base.offset_right = 214.0
+	joystick_base.offset_bottom = -50.0
 	joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var base_style := StyleBoxFlat.new()
-	base_style.bg_color = Color(0.10, 0.15, 0.20, 0.78)
-	base_style.border_color = Color(0.92, 0.96, 1.0, 0.95)
-	base_style.set_border_width_all(3)
-	base_style.set_corner_radius_all(68)
+	base_style.bg_color = Color(0.10, 0.12, 0.14, 0.30)
+	base_style.border_color = Color(0.05, 0.06, 0.07, 0.62)
+	base_style.set_border_width_all(4)
+	base_style.set_corner_radius_all(80)
 	joystick_base.add_theme_stylebox_override("panel", base_style)
 	root.add_child(joystick_base)
 
 	joystick_knob = Panel.new()
 	joystick_knob.name = "JoystickKnob"
-	joystick_knob.size = Vector2(58.0, 58.0)
+	joystick_knob.size = Vector2(70.0, 70.0)
 	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
 	joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var knob_style := StyleBoxFlat.new()
-	knob_style.bg_color = Color(0.82, 0.90, 1.0, 0.96)
-	knob_style.set_corner_radius_all(30)
+	knob_style.bg_color = Color(0.28, 0.30, 0.32, 0.48)
+	knob_style.border_color = Color(0.04, 0.05, 0.06, 0.70)
+	knob_style.set_border_width_all(3)
+	knob_style.set_corner_radius_all(36)
 	joystick_knob.add_theme_stylebox_override("panel", knob_style)
 	joystick_base.add_child(joystick_knob)
-	player.set("joystick_base", joystick_base)
-	player.set("joystick_knob", joystick_knob)
-	player.set("joystick_radius", 39.0)
 
-	var actions := Control.new()
-	actions.name = "ActionButtons"
-	actions.anchor_left = 1.0
-	actions.anchor_top = 1.0
-	actions.anchor_right = 1.0
-	actions.anchor_bottom = 1.0
-	actions.offset_left = -222.0
-	actions.offset_top = -320.0
-	actions.offset_right = -14.0
-	actions.offset_bottom = -14.0
-	root.add_child(actions)
+	# Acciones circulares en el lado derecho, con iconos en vez de texto largo.
+	_add_button(root, "»", Vector2(-232, -286), Vector2(76, 76), "run", true, Vector2(1, 1))
+	_add_button(root, "↑", Vector2(-126, -242), Vector2(82, 82), "jump", false, Vector2(1, 1))
+	_add_button(root, "✚", Vector2(-126, -142), Vector2(82, 82), "place", false, Vector2(1, 1))
+	_add_button(root, "⚔", Vector2(-232, -150), Vector2(82, 82), "attack", false, Vector2(1, 1))
+	_add_button(root, "↓", Vector2(-232, -58), Vector2(68, 68), "crouch", true, Vector2(1, 1))
+	_add_button(root, "⛏", Vector2(-316, -150), Vector2(72, 72), "mine", true, Vector2(1, 1))
 
-	_add_hold(actions, "CORRER", Vector2(0, 0), Vector2(100, 48), "run")
-	_add_hold(actions, "AGACHARSE", Vector2(106, 0), Vector2(102, 48), "crouch")
-	_add_action(actions, "SALTAR", Vector2(0, 54), Vector2(100, 48), "jump")
-	_add_action(actions, "ATACAR", Vector2(106, 54), Vector2(102, 48), "attack")
-	_add_hold(actions, "MINAR", Vector2(0, 108), Vector2(100, 48), "mine")
-	_add_action(actions, "PONER BLOQUES", Vector2(106, 108), Vector2(102, 48), "place")
-	_add_hold(actions, "DEFENDER", Vector2(0, 162), Vector2(100, 48), "defend")
-	_add_action(actions, "COMER", Vector2(106, 162), Vector2(102, 48), "eat")
-	_add_action(actions, "TIPO", Vector2(0, 216), Vector2(62, 42), "cycle")
-	_add_action(actions, "GUARDAR", Vector2(68, 216), Vector2(76, 42), "save")
-	_add_action(actions, "ARMAD.", Vector2(150, 216), Vector2(58, 42), "armor")
+	# Barra rápida inferior, con selección real del bloque.
+	var hotbar := HBoxContainer.new()
+	hotbar.name = "Hotbar"
+	hotbar.anchor_left = 0.5
+	hotbar.anchor_right = 0.5
+	hotbar.anchor_top = 1.0
+	hotbar.anchor_bottom = 1.0
+	hotbar.position = Vector2(-190, -62)
+	hotbar.size = Vector2(380, 48)
+	hotbar.alignment = BoxContainer.ALIGNMENT_CENTER
+	hotbar.add_theme_constant_override("separation", 3)
+	root.add_child(hotbar)
+	for i in range(8):
+		var slot := Button.new()
+		slot.text = ["■", "▧", "◈", "▦", "□", "▤", "◆", "⋯"][i]
+		slot.custom_minimum_size = Vector2(43, 44)
+		slot.focus_mode = Control.FOCUS_NONE
+		slot.add_theme_font_size_override("font_size", 22)
+		_style_button(slot, i == 0)
+		slot.pressed.connect(func(): _select_hotbar_slot(i))
+		hotbar.add_child(slot)
 
-	var hint := Label.new()
-	hint.text = "MOVER"
-	hint.anchor_left = 0.0
-	hint.anchor_top = 1.0
-	hint.anchor_right = 0.0
-	hint.anchor_bottom = 1.0
-	hint.offset_left = 24.0
-	hint.offset_top = -208.0
-	hint.offset_right = 160.0
-	hint.offset_bottom = -180.0
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_color", Color.WHITE)
-	hint.add_theme_color_override("font_shadow_color", Color.BLACK)
-	root.add_child(hint)
+	_add_button(root, "☰", Vector2(-58, -0), Vector2(48, 48), "inventory", false, Vector2(1, 0))
+	_add_button(root, "⚙", Vector2(-112, -0), Vector2(48, 48), "settings", false, Vector2(1, 0))
 
-	var inventory_button := Button.new()
-	inventory_button.text = "MOCHILA"
-	inventory_button.anchor_left = 1.0
-	inventory_button.anchor_top = 0.0
-	inventory_button.anchor_right = 1.0
-	inventory_button.anchor_bottom = 0.0
-	inventory_button.offset_left = -112.0
-	inventory_button.offset_top = 18.0
-	inventory_button.offset_right = -16.0
-	inventory_button.offset_bottom = 62.0
-	inventory_button.add_to_group("mobile_control_buttons")
-	inventory_button.add_to_group("mobile_action_buttons")
-	inventory_button.pressed.connect(func(): player.call("_toggle_inventory"))
-	root.add_child(inventory_button)
-
-	var settings_button := Button.new()
-	settings_button.text = "⚙"
-	settings_button.anchor_left = 1.0
-	settings_button.anchor_top = 0.0
-	settings_button.anchor_right = 1.0
-	settings_button.anchor_bottom = 0.0
-	settings_button.offset_left = -62.0
-	settings_button.offset_top = 68.0
-	settings_button.offset_right = -16.0
-	settings_button.offset_bottom = 112.0
-	settings_button.add_to_group("mobile_control_buttons")
-	settings_button.add_to_group("mobile_action_buttons")
-	settings_button.pressed.connect(func(): player.call("_open_controls_settings"))
-	root.add_child(settings_button)
-
-func _add_hold(parent: Control, caption: String, pos: Vector2, button_size: Vector2, action: String) -> void:
-	var button := _new_button(parent, caption, pos, button_size)
-	button.button_down.connect(func(): player.call("_set_mobile_hold", action, true))
-	button.button_up.connect(func(): player.call("_set_mobile_hold", action, false))
-
-func _add_action(parent: Control, caption: String, pos: Vector2, button_size: Vector2, action: String) -> void:
-	var button := _new_button(parent, caption, pos, button_size)
-	button.pressed.connect(func(): player.call("_run_mobile_action", action))
-
-func _new_button(parent: Control, caption: String, pos: Vector2, button_size: Vector2) -> Button:
+func _add_button(root: Control, glyph: String, offset: Vector2, button_size: Vector2, action: String, hold: bool, anchor: Vector2) -> void:
 	var button := Button.new()
-	button.text = caption
-	button.position = pos
+	button.name = "Control_" + action
+	button.anchor_left = anchor.x
+	button.anchor_right = anchor.x
+	button.anchor_top = anchor.y
+	button.anchor_bottom = anchor.y
+	button.position = offset
 	button.size = button_size
+	button.text = glyph
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 13)
-	button.modulate = Color(1.0, 1.0, 1.0, 0.94)
+	button.add_theme_font_size_override("font_size", 30)
+	button.add_theme_color_override("font_color", Color(0.10, 0.11, 0.12, 0.95))
+	button.add_theme_color_override("font_pressed_color", Color(0.02, 0.03, 0.04, 1.0))
+	_style_button(button, false)
 	button.add_to_group("mobile_control_buttons")
-	button.add_to_group("mobile_action_buttons")
-	parent.add_child(button)
-	return button
+	root.add_child(button)
+	if hold:
+		button.button_down.connect(func(): _hold_action(action, true))
+		button.button_up.connect(func(): _hold_action(action, false))
+	else:
+		button.pressed.connect(func(): _tap_action(action))
+
+func _style_button(button: Button, selected: bool) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.68, 0.70, 0.72, 0.34)
+	normal.border_color = Color(0.05, 0.06, 0.07, 0.70)
+	normal.set_border_width_all(3 if selected else 4)
+	normal.set_corner_radius_all(7)
+	button.add_theme_stylebox_override("normal", normal)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.88, 0.90, 0.92, 0.55)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("hover", normal)
+
+func _input(event: InputEvent) -> void:
+	if joystick_base == null or not is_instance_valid(player):
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and joystick_touch_id == -1 and joystick_base.get_global_rect().grow(28.0).has_point(event.position):
+			joystick_touch_id = event.index
+			_update_joystick(event.position)
+		elif not event.pressed and event.index == joystick_touch_id:
+			joystick_touch_id = -1
+			player.set("mobile_move", Vector2.ZERO)
+			_reset_knob()
+	elif event is InputEventScreenDrag and event.index == joystick_touch_id:
+		_update_joystick(event.position)
+
+func _update_joystick(screen_position: Vector2) -> void:
+	var center := joystick_base.global_position + joystick_base.size * 0.5
+	var offset := screen_position - center
+	if offset.length() > joystick_radius:
+		offset = offset.normalized() * joystick_radius
+	player.set("mobile_move", Vector2(offset.x, offset.y) / joystick_radius)
+	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5 + offset
+
+func _reset_knob() -> void:
+	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
+
+func _hold_action(action: String, pressed: bool) -> void:
+	if is_instance_valid(player):
+		player.call("_set_mobile_hold", action, pressed)
+
+func _tap_action(action: String) -> void:
+	if not is_instance_valid(player):
+		return
+	match action:
+		"inventory": player.call("_toggle_inventory")
+		"settings": player.call("_open_controls_settings")
+		_: player.call("_run_mobile_action", action)
+
+func _select_hotbar_slot(index: int) -> void:
+	if is_instance_valid(player):
+		player.set("selected_block_kind", index + 1)
+		player.call("_refresh_inventory_ui")
