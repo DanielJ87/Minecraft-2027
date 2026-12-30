@@ -143,8 +143,9 @@ func _ready() -> void:
 		multiplayer.peer_disconnected.connect(_on_remote_peer_disconnected)
 	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
 		call_deferred("_send_network_state")
-	if _is_mobile_platform():
-		_create_mobile_hud()
+	# Crear el HUD táctil de forma diferida y sin depender de la detección
+	# de plataforma: algunos paquetes Android no exponen la etiqueta mobile.
+	call_deferred("_create_mobile_hud")
 
 
 func _create_local_player_visual() -> void:
