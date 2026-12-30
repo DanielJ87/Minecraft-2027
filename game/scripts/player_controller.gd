@@ -452,6 +452,9 @@ func _create_mobile_hud() -> void:
 	layer.add_child(walk_hint)
 	var config_button := Button.new()
 	config_button.text = "⚙"
+	config_button.add_to_group("mobile_control_buttons")
+	config_button.add_to_group("mobile_action_buttons")
+	config_button.focus_mode = Control.FOCUS_NONE
 	config_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	config_button.position = Vector2(-62, 16)
 	config_button.size = Vector2(48, 44)
@@ -459,6 +462,9 @@ func _create_mobile_hud() -> void:
 	config_button.pressed.connect(_open_controls_settings)
 	var inventory_button := Button.new()
 	inventory_button.text = "MOCHILA"
+	inventory_button.add_to_group("mobile_control_buttons")
+	inventory_button.add_to_group("mobile_action_buttons")
+	inventory_button.focus_mode = Control.FOCUS_NONE
 	inventory_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	inventory_button.position = Vector2(-94, 66)
 	inventory_button.size = Vector2(82, 42)
@@ -700,8 +706,6 @@ func _poll_gamepad(joy_id: int) -> void:
 		if down and not bool(gamepad_buttons.get(action_name, false)):
 			match action_name:
 				"jump": mobile_jump = true
-		"run": mobile_run = true
-		"crouch": mobile_crouch = true
 				"break": break_or_place_block(false)
 				"place": break_or_place_block(true)
 				"cycle": _select_next_block()
@@ -714,6 +718,8 @@ func _poll_gamepad(joy_id: int) -> void:
 				"trade": trade_with_resident()
 				"portal": use_portal()
 		gamepad_buttons[action_name] = down
+	mobile_run = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_LEFT_STICK)
+	mobile_crouch = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_DPAD_DOWN)
 
 func _haptic_feedback(duration_ms: int) -> void:
 	if _is_mobile_platform():
@@ -1064,7 +1070,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			last_touch_position = event.position
 			_rotate_view(drag_delta)
 func _is_touch_over_action_button(position: Vector2) -> bool:
-	for control in get_tree().get_nodes_in_group("mobile_action_buttons"):
+	for control in get_tree().get_nodes_in_group("mobile_control_buttons"):
 		if is_instance_valid(control) and control is Control and control.is_visible_in_tree() and control.get_global_rect().has_point(position):
 			return true
 	return false
