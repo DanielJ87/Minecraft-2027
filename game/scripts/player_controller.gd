@@ -394,6 +394,27 @@ func _create_mobile_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MobileHUD"
 	add_child(layer)
+	layer.layer = 10
+	# Crear primero los controles esenciales para que un fallo posterior del HUD
+	# informativo no deje al jugador sin joystick ni botones.
+	_create_virtual_joystick(layer)
+	var actions := Control.new()
+	actions.name = "ActionButtons"
+	actions.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	actions.position = Vector2(-212, -300)
+	actions.size = Vector2(200, 282)
+	layer.add_child(actions)
+	_add_hold_action_button(actions, "CORRER", Vector2(0, 0), Vector2(96, 50), "run")
+	_add_hold_action_button(actions, "AGACHARSE", Vector2(102, 0), Vector2(96, 50), "crouch")
+	_add_action_button(actions, "SALTAR", Vector2(0, 56), Vector2(96, 50), "jump")
+	_add_action_button(actions, "ATACAR", Vector2(102, 56), Vector2(96, 50), "attack")
+	_add_hold_action_button(actions, "MINAR", Vector2(0, 112), Vector2(96, 50), "mine")
+	_add_action_button(actions, "PONER BLOQUES", Vector2(102, 112), Vector2(96, 50), "place")
+	_add_hold_action_button(actions, "DEFENDER", Vector2(0, 168), Vector2(96, 50), "defend")
+	_add_action_button(actions, "COMER", Vector2(102, 168), Vector2(96, 50), "eat")
+	_add_action_button(actions, "TIPO", Vector2(0, 226), Vector2(46, 42), "cycle")
+	_add_action_button(actions, "GUARDAR", Vector2(50, 226), Vector2(68, 42), "save")
+	_add_action_button(actions, "ARMAD.", Vector2(122, 226), Vector2(76, 42), "armor")
 
 	selected_label = Label.new()
 	selected_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -449,7 +470,6 @@ func _create_mobile_hud() -> void:
 	_add_action_button(recipe_buttons, "ABRIR", Vector2(316, 0), Vector2(74, 40), "interact")
 	_update_recipe_hud()
 
-	_create_virtual_joystick(layer)
 	var walk_hint := Label.new()
 	walk_hint.text = "CAMINAR"
 	walk_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -482,24 +502,7 @@ func _create_mobile_hud() -> void:
 	layer.add_child(inventory_button)
 	inventory_button.pressed.connect(_toggle_inventory)
 
-	var actions := Control.new()
-	actions.name = "ActionButtons"
-	actions.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	actions.position = Vector2(-212, -300)
-	actions.size = Vector2(200, 282)
-	layer.add_child(actions)
-	# Controles principales: mantener CORRER y AGACHARSE; los demás son de toque.
-	_add_hold_action_button(actions, "CORRER", Vector2(0, 0), Vector2(96, 50), "run")
-	_add_hold_action_button(actions, "AGACHARSE", Vector2(102, 0), Vector2(96, 50), "crouch")
-	_add_action_button(actions, "SALTAR", Vector2(0, 56), Vector2(96, 50), "jump")
-	_add_action_button(actions, "ATACAR", Vector2(102, 56), Vector2(96, 50), "attack")
-	_add_hold_action_button(actions, "MINAR", Vector2(0, 112), Vector2(96, 50), "mine")
-	_add_action_button(actions, "PONER BLOQUES", Vector2(102, 112), Vector2(96, 50), "place")
-	_add_hold_action_button(actions, "DEFENDER", Vector2(0, 168), Vector2(96, 50), "defend")
-	_add_action_button(actions, "COMER", Vector2(102, 168), Vector2(96, 50), "eat")
-	_add_action_button(actions, "TIPO", Vector2(0, 226), Vector2(46, 42), "cycle")
-	_add_action_button(actions, "GUARDAR", Vector2(50, 226), Vector2(68, 42), "save")
-	_add_action_button(actions, "ARMAD.", Vector2(122, 226), Vector2(76, 42), "armor")
+	# Los botones de acción se crean al inicio del HUD para evitar bloqueos por otros elementos.
 
 func _add_hold_button(parent: Control, label_text: String, pos: Vector2, button_size: Vector2, direction: String) -> void:
 	var button := Button.new()
