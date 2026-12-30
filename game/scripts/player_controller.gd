@@ -143,9 +143,8 @@ func _ready() -> void:
 		multiplayer.peer_disconnected.connect(_on_remote_peer_disconnected)
 	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
 		call_deferred("_send_network_state")
-	# Crear el HUD táctil de forma diferida y sin depender de la detección
-	# de plataforma: algunos paquetes Android no exponen la etiqueta mobile.
-	call_deferred("_create_mobile_hud")
+	# Los controles táctiles ahora se crean desde MobileControls en gameplay.tscn.
+	# Evita duplicar controles y mantiene el HUD independiente del jugador.
 
 
 func _create_local_player_visual() -> void:
