@@ -17,6 +17,7 @@ var _loading_overlay: ColorRect
 var _loading_label: Label
 var _character_config := ConfigFile.new()
 var _creator_controls: Dictionary = {}
+var _clothing_button: Button
 var _network_peer: ENetMultiplayerPeer
 var _network_mode := "wifi"
 var _network_address_input: LineEdit
@@ -75,6 +76,7 @@ func _build_hotspots() -> void:
 	_add_hotspot("Premium", Rect2(0.452, 0.829, 0.094, 0.119), _on_premium_pressed)
 	_add_hotspot("Comunidad", Rect2(0.562, 0.829, 0.094, 0.119), _on_community_pressed)
 	_add_hotspot("Ayuda", Rect2(0.669, 0.829, 0.082, 0.119), _on_help_pressed)
+	_add_clothing_button()
 
 	page_layer = ColorRect.new()
 	page_layer.name = "PageLayer"
@@ -129,6 +131,52 @@ func _build_hotspots() -> void:
 	_loading_label.add_theme_font_size_override("font_size", 24)
 	_loading_label.add_theme_color_override("font_color", Color(0.82, 0.96, 0.60))
 	_loading_overlay.add_child(_loading_label)
+
+func _add_clothing_button() -> void:
+	_clothing_button = Button.new()
+	_clothing_button.name = "ClothingGalleryButton"
+	_clothing_button.text = "VESTIMENTA"
+	_clothing_button.anchor_left = 1.0
+	_clothing_button.anchor_top = 1.0
+	_clothing_button.anchor_right = 1.0
+	_clothing_button.anchor_bottom = 1.0
+	_clothing_button.offset_left = -190.0
+	_clothing_button.offset_top = -76.0
+	_clothing_button.offset_right = -18.0
+	_clothing_button.offset_bottom = -18.0
+	_clothing_button.add_theme_font_size_override("font_size", 18)
+	_clothing_button.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.28, 0.12, 0.96)
+	style.border_color = Color(0.72, 0.9, 0.42, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	_clothing_button.add_theme_stylebox_override("normal", style)
+	_clothing_button.pressed.connect(_open_clothing_gallery)
+	add_child(_clothing_button)
+
+func _open_clothing_gallery() -> void:
+	_open_page("GALERÍA DE VESTIMENTA", "Elegí la apariencia de tu personaje. La selección se guarda para tus próximas partidas.")
+	var config := ConfigFile.new()
+	config.load(CHARACTER_CONFIG_PATH)
+	var selected := str(config.get_value("character", "skin_id", "Personalizado"))
+	var status := Label.new()
+	status.text = "Vestimenta seleccionada: " + selected
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page_content.add_child(status)
+	_add_page_button("STEVE", func(): _select_skin("Steve"))
+	_add_page_button("HEROBRINE", func(): _select_skin("Herobrine"))
+	_add_page_button("PERSONALIZADO", func(): _select_skin("Personalizado"))
+
+func _select_skin(skin_id: String) -> void:
+	var config := ConfigFile.new()
+	config.load(CHARACTER_CONFIG_PATH)
+	config.set_value("character", "skin_id", skin_id)
+	var error := config.save(CHARACTER_CONFIG_PATH)
+	if error != OK:
+		_open_page("NO SE PUDO GUARDAR", "No se pudo guardar la vestimenta. Código: " + str(error))
+		return
+	_open_page("VESTIMENTA GUARDADA", "Tu personaje usará la skin " + skin_id + " al entrar al mundo.")
 
 func _add_hotspot(label: String, area: Rect2, callback: Callable) -> void:
 	var button := Button.new()
@@ -260,15 +308,13 @@ func _open_character_creator() -> void:
 	heading.add_theme_color_override("font_color", Color(0.78, 0.95, 0.48))
 	page_content.add_child(heading)
 	var intro := Label.new()
-	intro.text = "Personalizá tu aspecto y elegí tu equipo inicial. La selección se guarda en este dispositivo."
+	intro.text = "Personalizá tu aspecto. Empezás sin armadura ni armas: vas a conseguir y fabricar tu equipo durante la aventura."
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page_content.add_child(intro)
 	_creator_controls.clear()
 	_add_creator_option("Piel", "skin", ["Clara", "Media", "Morena", "Oscura"], "Media")
 	_add_creator_option("Cabello", "hair", ["Corto", "Largo", "Rizado", "Rapado"], "Corto")
 	_add_creator_option("Color de ropa", "outfit", ["Azul", "Verde", "Rojo", "Negro", "Violeta"], "Azul")
-	_add_creator_option("Armadura inicial", "armor", ["Sin armadura", "Cuero", "Hierro"], "Cuero")
-	_add_creator_option("Arma inicial", "weapon", ["Espada de madera", "Espada de piedra", "Espada de hierro"], "Espada de madera")
 	var note := Label.new()
 	note.text = "Tu inventario y tus mundos guardados se mantienen separados de esta configuración."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
