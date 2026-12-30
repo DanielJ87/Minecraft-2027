@@ -38,8 +38,22 @@ func _add_box(node_name: String, local_position: Vector3, dimensions: Vector3, m
 func set_appearance(skin: String, hair: String, outfit: String) -> void:
 	var skin_colors := {"Clara": Color(0.96, 0.78, 0.64), "Media": Color(0.78, 0.57, 0.40), "Morena": Color(0.52, 0.32, 0.21), "Oscura": Color(0.30, 0.19, 0.14)}
 	var outfit_colors := {"Azul": Color(0.12, 0.34, 0.82), "Verde": Color(0.16, 0.55, 0.24), "Rojo": Color(0.78, 0.14, 0.12), "Negro": Color(0.12, 0.13, 0.16), "Violeta": Color(0.48, 0.20, 0.68)}
-	_skin_material.albedo_color = skin_colors.get(skin, skin_colors["Media"])
-	_outfit_material.albedo_color = outfit_colors.get(outfit, outfit_colors["Azul"])
+	var skin_tone := "Media"
+	if skin == "Herobrine":
+		skin_tone = "Clara"
+	_skin_material.albedo_color = skin_colors.get(skin_tone, skin_colors["Media"])
+	_outfit_material.albedo_color = outfit_colors.get("Azul" if skin in ["Steve", "Herobrine"] else outfit, outfit_colors["Azul"])
+	if skin == "Herobrine":
+		var eyes_material := StandardMaterial3D.new()
+		eyes_material.albedo_color = Color(0.95, 0.98, 1.0)
+		if get_node_or_null("LeftEye") == null:
+			_add_box("LeftEye", Vector3(-0.105, 1.70, -0.246), Vector3(0.075, 0.055, 0.018), eyes_material)
+			_add_box("RightEye", Vector3(0.105, 1.70, -0.246), Vector3(0.075, 0.055, 0.018), eyes_material)
+	else:
+		for eye_name in ["LeftEye", "RightEye"]:
+			var eye := get_node_or_null(eye_name)
+			if eye != null:
+				eye.queue_free()
 	var hair_material := _hair.material_override as StandardMaterial3D
 	hair_material.albedo_color = Color(0.16, 0.10, 0.07)
 	_hair.visible = hair != "Rapado"
