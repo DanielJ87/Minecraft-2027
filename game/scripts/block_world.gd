@@ -1008,6 +1008,7 @@ func save_world() -> bool:
 	var payload := JSON.stringify({
 		"version": 2,
 		"blocks": entries,
+		"village_centers": village_centers.map(func(center: Vector3i): return [center.x, center.y, center.z]),
 		"dungeon_generated": dungeon_generation_applied or dimension_id == 0
 	})
 	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
@@ -1059,6 +1060,7 @@ func load_world() -> bool:
 		return false
 	blocks.clear()
 	block_rotations.clear()
+	village_centers.clear()
 	for entry in parsed["blocks"]:
 		if entry is Array and (entry.size() == 4 or entry.size() == 5):
 			var cell := Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))
@@ -1068,6 +1070,13 @@ func load_world() -> bool:
 				var orientation := posmodi(int(entry[4]), 4)
 				if orientation != 0:
 					block_rotations[cell] = orientation
+	var saved_centers: Variant = parsed.get("village_centers", [])
+	if saved_centers is Array:
+		for center_data in saved_centers:
+			if center_data is Array and center_data.size() == 3:
+				village_centers.append(Vector3i(int(center_data[0]), int(center_data[1]), int(center_data[2])))
+	if dimension_id == 0 and village_centers.is_empty():
+		_rebuild_village_centers_from_blocks()
 	if dimension_id == 0 and not bool(parsed.get("dungeon_generated", false)):
 		_build_underground_dungeon()
 		dungeon_generation_applied = true
@@ -1075,6 +1084,20 @@ func load_world() -> bool:
 	_rebuild_mesh()
 	world_dirty = false
 	return true
+
+func _rebuild_village_centers_from_blocks() -> void:
+	# Migra mundos anteriores detectando el puesto central junto a la granja.
+	for cell in blocks.keys():
+		if int(blocks[cell]) != 12:
+			continue
+		var candidate: Vector3i = cell - Vector3i.UP
+		var farmland_count := 0
+		for x in range(candidate.x + 8, candidate.x + 13):
+			for z in range(candidate.z - 2, candidate.z + 5):
+				if int(blocks.get(Vector3i(x, candidate.y, z), 0)) == 45:
+					farmland_count += 1
+		if farmland_count >= 12 and not village_centers.has(candidate):
+			village_centers.append(candidate)
 
 func _read_world_data(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
