@@ -1,9 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/block_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="2_player"]
 [ext_resource type="Script" path="res://scripts/online_chat_overlay.gd" id="3_chat"]
 [ext_resource type="Script" path="res://scripts/environment_cycle.gd" id="4_environment"]
+[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="5_touch"]
 [ext_resource type="Script" path="res://scripts/mobile_controls.gd" id="5_mobile"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
@@ -56,6 +57,9 @@ position = Vector3(0, 1.55, 0)
 [node name="Camera3D" type="Camera3D" parent="Player/Head"]
 current = true
 fov = 75.0
+
+[node name="TouchControls" type="CanvasLayer" parent="."]
+script = ExtResource("5_touch")
 
 [node name="OnlineChat" type="CanvasLayer" parent="Player"]
 script = ExtResource("3_chat")
