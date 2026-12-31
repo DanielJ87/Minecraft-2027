@@ -86,7 +86,7 @@ func _build_controls() -> void:
 	hotbar.anchor_right = 0.5
 	hotbar.anchor_top = 0.0
 	hotbar.anchor_bottom = 0.0
-	hotbar.position = Vector2(-140.0 * control_scale, 12.0 * control_scale)
+	hotbar.position = Vector2(-140.0 * control_scale, 58.0 * control_scale)
 	hotbar.size = Vector2(280.0 * control_scale, 40.0 * control_scale)
 	hotbar.alignment = BoxContainer.ALIGNMENT_CENTER
 	hotbar.add_theme_constant_override("separation", 2)
