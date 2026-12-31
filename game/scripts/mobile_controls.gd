@@ -27,16 +27,21 @@ func _build_controls() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
+	var viewport_size := get_viewport().get_visible_rect().size
+	var compact := viewport_size.x < 520.0 or viewport_size.y < 420.0
+	var control_scale := clampf(minf(viewport_size.x / 420.0, viewport_size.y / 760.0), 0.72, 1.0)
+	var joystick_size := 142.0 * control_scale if compact else 160.0 * control_scale
+	joystick_radius = joystick_size * 0.36
 	joystick_base = Panel.new()
 	joystick_base.name = "VirtualJoystick"
 	joystick_base.anchor_left = 0.0
 	joystick_base.anchor_top = 1.0
 	joystick_base.anchor_right = 0.0
 	joystick_base.anchor_bottom = 1.0
-	joystick_base.offset_left = 54.0
-	joystick_base.offset_top = -210.0
-	joystick_base.offset_right = 214.0
-	joystick_base.offset_bottom = -50.0
+	joystick_base.offset_left = 18.0 * control_scale
+	joystick_base.offset_top = -joystick_size - 28.0 * control_scale
+	joystick_base.offset_right = 18.0 * control_scale + joystick_size
+	joystick_base.offset_bottom = -28.0 * control_scale
 	joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var base_style := StyleBoxFlat.new()
 	base_style.bg_color = Color(0.10, 0.12, 0.14, 0.30)
@@ -59,32 +64,40 @@ func _build_controls() -> void:
 	joystick_base.add_child(joystick_knob)
 	call_deferred("_reset_knob")
 
-	_add_button(root, "»", Vector2(-232, -286), Vector2(76, 76), "run", true, Vector2(1, 1))
-	_add_button(root, "↑", Vector2(-126, -242), Vector2(82, 82), "jump", false, Vector2(1, 1))
-	_add_button(root, "✚", Vector2(-126, -142), Vector2(82, 82), "place", false, Vector2(1, 1))
-	_add_button(root, "⚔", Vector2(-232, -150), Vector2(82, 82), "attack", false, Vector2(1, 1))
-	_add_button(root, "↓", Vector2(-232, -58), Vector2(68, 68), "crouch", true, Vector2(1, 1))
-	_add_button(root, "⛏", Vector2(-316, -150), Vector2(72, 72), "mine", true, Vector2(1, 1))
+	var button_size := 62.0 * control_scale
+	var button_gap := 10.0 * control_scale
+	var right_margin := 14.0 * control_scale
+	var col_one := -(button_size * 2.0 + button_gap + right_margin)
+	var col_two := -(button_size + right_margin)
+	var row_one := -button_size * 3.0 - button_gap * 2.0 - 24.0 * control_scale
+	var row_two := -button_size * 2.0 - button_gap - 24.0 * control_scale
+	var row_three := -button_size - 24.0 * control_scale
+	_add_button(root, "»", Vector2(col_one, row_one), Vector2(button_size, button_size), "run", true, Vector2(1, 1))
+	_add_button(root, "↑", Vector2(col_two, row_one), Vector2(button_size, button_size), "jump", false, Vector2(1, 1))
+	_add_button(root, "⚔", Vector2(col_one, row_two), Vector2(button_size, button_size), "attack", false, Vector2(1, 1))
+	_add_button(root, "✚", Vector2(col_two, row_two), Vector2(button_size, button_size), "place", false, Vector2(1, 1))
+	_add_button(root, "↓", Vector2(col_one, row_three), Vector2(button_size, button_size), "crouch", true, Vector2(1, 1))
+	_add_button(root, "⛏", Vector2(col_two, row_three), Vector2(button_size, button_size), "mine", true, Vector2(1, 1))
 
 	var hotbar := HBoxContainer.new()
 	hotbar.name = "Hotbar"
 	hotbar.mouse_filter = Control.MOUSE_FILTER_STOP
 	hotbar.anchor_left = 0.5
 	hotbar.anchor_right = 0.5
-	hotbar.anchor_top = 1.0
-	hotbar.anchor_bottom = 1.0
-	hotbar.position = Vector2(-190, -62)
-	hotbar.size = Vector2(380, 48)
+	hotbar.anchor_top = 0.0
+	hotbar.anchor_bottom = 0.0
+	hotbar.position = Vector2(-140.0 * control_scale, 12.0 * control_scale)
+	hotbar.size = Vector2(280.0 * control_scale, 40.0 * control_scale)
 	hotbar.alignment = BoxContainer.ALIGNMENT_CENTER
-	hotbar.add_theme_constant_override("separation", 3)
+	hotbar.add_theme_constant_override("separation", 2)
 	root.add_child(hotbar)
 	for i in range(8):
 		var slot := Button.new()
 		slot.text = ["■", "▧", "◈", "▦", "□", "▤", "◆", "⋯"][i]
-		slot.custom_minimum_size = Vector2(43, 44)
+		slot.custom_minimum_size = Vector2(33, 36) * control_scale
 		slot.focus_mode = Control.FOCUS_NONE
 		slot.mouse_filter = Control.MOUSE_FILTER_STOP
-		slot.add_theme_font_size_override("font_size", 22)
+		slot.add_theme_font_size_override("font_size", int(18 * control_scale))
 		_style_button(slot, i == 0)
 		slot.pressed.connect(func(): _select_hotbar_slot(i))
 		hotbar.add_child(slot)
