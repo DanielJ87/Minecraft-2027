@@ -7,10 +7,14 @@ var joystick_knob: Panel
 var joystick_touch_id := -1
 var joystick_radius := 58.0
 var joystick_deadzone := 0.12
+var touch_look_id := -1
+var last_touch_position := Vector2.ZERO
 var action_buttons: Dictionary = {}
 var active_button_touches: Dictionary = {}
+var hold_action_touch_counts: Dictionary = {}
 
 func _ready() -> void:
+	set_process_input(true)
 	layer = 20
 	follow_viewport_enabled = false
 	player = get_parent().get_node_or_null("Player")
@@ -19,6 +23,29 @@ func _ready() -> void:
 		return
 	_build_controls()
 	print("MINECRAFT-2027: controles táctiles multitáctiles activos.")
+
+func _notification(what: int) -> void:
+	# Android puede interrumpir la app (notificación, cambio de ventana o bloqueo)
+	# sin entregar los eventos de soltar dedo. Liberamos las acciones para evitar
+	# que correr, agacharse o minar queden activados al volver al juego.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release_all_touch_inputs()
+
+func _release_all_touch_inputs() -> void:
+	if is_instance_valid(player):
+		for action in hold_action_touch_counts.keys():
+			_hold_action(str(action), false)
+		player.set("mobile_move", Vector2.ZERO)
+		# Evita que un salto táctil pendiente se ejecute al recuperar el foco.
+		player.set("mobile_jump", false)
+	joystick_touch_id = -1
+	touch_look_id = -1
+	active_button_touches.clear()
+	hold_action_touch_counts.clear()
+	for control in action_buttons.keys():
+		if is_instance_valid(control):
+			control.button_pressed = false
+	_reset_knob()
 
 func _build_controls() -> void:
 	var root := Control.new()
@@ -81,6 +108,7 @@ func _build_controls() -> void:
 
 	var hotbar := HBoxContainer.new()
 	hotbar.name = "Hotbar"
+	hotbar.add_to_group("mobile_control_buttons")
 	hotbar.mouse_filter = Control.MOUSE_FILTER_STOP
 	hotbar.anchor_left = 0.5
 	hotbar.anchor_right = 0.5
@@ -143,33 +171,52 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if joystick_touch_id == -1 and joystick_base.get_global_rect().grow(36.0).has_point(event.position):
+			if joystick_touch_id == -1 and _screen_point_in_control(joystick_base, event.position, 36.0):
 				joystick_touch_id = event.index
 				_update_joystick(event.position)
 				get_viewport().set_input_as_handled()
 				return
 			for control in action_buttons.keys():
-				if is_instance_valid(control) and control.get_global_rect().has_point(event.position):
+				if is_instance_valid(control) and _screen_point_in_control(control, event.position):
 					var data: Dictionary = action_buttons[control]
 					var action := str(data["action"])
 					active_button_touches[event.index] = {"action": action, "hold": bool(data["hold"]), "control": control}
 					control.button_pressed = true
 					if bool(data["hold"]):
-						_hold_action(action, true)
+						var touch_count := int(hold_action_touch_counts.get(action, 0))
+						hold_action_touch_counts[action] = touch_count + 1
+						if touch_count == 0:
+							_hold_action(action, true)
+					else:
+						_tap_action(action)
 					else:
 						_tap_action(action)
 					get_viewport().set_input_as_handled()
 					return
+			if event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and not _is_touch_over_ui(event.position):
+				touch_look_id = event.index
+				last_touch_position = event.position
+				get_viewport().set_input_as_handled()
+				return
 		else:
 			if event.index == joystick_touch_id:
 				joystick_touch_id = -1
 				player.set("mobile_move", Vector2.ZERO)
 				_reset_knob()
 				get_viewport().set_input_as_handled()
+			if event.index == touch_look_id:
+				touch_look_id = -1
+				get_viewport().set_input_as_handled()
 			if active_button_touches.has(event.index):
 				var data: Dictionary = active_button_touches[event.index]
 				if bool(data["hold"]):
-					_hold_action(str(data["action"]), false)
+					var action := str(data["action"])
+					var touch_count := maxi(0, int(hold_action_touch_counts.get(action, 1)) - 1)
+					if touch_count == 0:
+						hold_action_touch_counts.erase(action)
+						_hold_action(action, false)
+					else:
+						hold_action_touch_counts[action] = touch_count
 				var control: Control = data["control"]
 				if is_instance_valid(control):
 					control.button_pressed = false
@@ -179,17 +226,38 @@ func _input(event: InputEvent) -> void:
 		if event.index == joystick_touch_id:
 			_update_joystick(event.position)
 			get_viewport().set_input_as_handled()
+		elif event.index == touch_look_id:
+			var drag_delta := event.position - last_touch_position
+			last_touch_position = event.position
+			player.call("_rotate_view", drag_delta)
+			get_viewport().set_input_as_handled()
+
+func _is_touch_over_ui(screen_position: Vector2) -> bool:
+	for control in get_tree().get_nodes_in_group("mobile_control_buttons"):
+		if is_instance_valid(control) and control is Control and control.is_visible_in_tree() and _screen_point_in_control(control, screen_position):
+			return true
+	return false
+
+func _screen_to_local(control: Control, screen_position: Vector2) -> Vector2:
+	# Los eventos táctiles llegan en coordenadas del viewport; los controles
+	# de un CanvasLayer pueden tener otra transformación de canvas.
+	return control.get_global_transform_with_canvas().affine_inverse() * screen_position
+
+func _screen_point_in_control(control: Control, screen_position: Vector2, margin: float = 0.0) -> bool:
+	var local_position := _screen_to_local(control, screen_position)
+	return Rect2(Vector2.ZERO, control.size).grow(margin).has_point(local_position)
 
 func _update_joystick(screen_position: Vector2) -> void:
-	var rect := joystick_base.get_global_rect()
-	var center := rect.get_center()
-	var offset := screen_position - center
-	var travel := minf(joystick_radius, minf(rect.size.x, rect.size.y) * 0.38)
+	var local_position := _screen_to_local(joystick_base, screen_position)
+	var center := joystick_base.size * 0.5
+	var offset := local_position - center
+	var travel := minf(joystick_radius, minf(joystick_base.size.x, joystick_base.size.y) * 0.38)
 	if travel <= 0.0:
 		return
 	if offset.length() > travel:
 		offset = offset.normalized() * travel
-	var movement := Vector2(offset.x, -offset.y) / travel
+	# En pantalla, Y negativo es hacia arriba; en Input.get_vector, Y negativo es avanzar.
+	var movement := offset / travel
 	if movement.length() < joystick_deadzone:
 		movement = Vector2.ZERO
 	player.set("mobile_move", movement.limit_length(1.0))
@@ -212,6 +280,12 @@ func _tap_action(action: String) -> void:
 		_: player.call("_run_mobile_action", action)
 
 func _select_hotbar_slot(index: int) -> void:
-	if is_instance_valid(player):
-		player.set("selected_block_kind", index + 1)
-		player.call("_update_inventory_hud")
+	if not is_instance_valid(player):
+		return
+	# El octavo bloque construible es el ID 9; el ID 8 corresponde al agua.
+	# La barra rápida debe seleccionar únicamente bloques que se pueden colocar.
+	var hotbar_blocks: Array[int] = [1, 2, 3, 4, 5, 6, 7, 9]
+	if index < 0 or index >= hotbar_blocks.size():
+		return
+	player.set("selected_block_kind", hotbar_blocks[index])
+	player.call("_update_inventory_hud")

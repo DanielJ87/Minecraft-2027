@@ -1087,28 +1087,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_chest()
 		else:
 			interact_with_chest()
-	elif event is InputEventScreenTouch:
-		if event.pressed and joystick_base != null and joystick_base.get_global_rect().grow(24).has_point(event.position) and joystick_touch_id == -1:
-			joystick_touch_id = event.index
-			_update_virtual_joystick(event.position)
-		elif event.pressed and touch_look_id == -1 and event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and not _is_touch_over_action_button(event.position):
-			touch_look_id = event.index
-			last_touch_position = event.position
-		elif not event.pressed:
-			if event.index == joystick_touch_id:
-				joystick_touch_id = -1
-				mobile_move = Vector2.ZERO
-				joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
-			if event.index == touch_look_id:
-				touch_look_id = -1
-	elif event is InputEventScreenDrag:
-		if event.index == joystick_touch_id:
-			_update_virtual_joystick(event.position)
-		elif event.index == touch_look_id:
-			var drag_event := event as InputEventScreenDrag
-			var drag_delta: Vector2 = drag_event.position - last_touch_position
-			last_touch_position = event.position
-			_rotate_view(drag_delta)
 func _is_touch_over_action_button(position: Vector2) -> bool:
 	for control in get_tree().get_nodes_in_group("mobile_control_buttons"):
 		if is_instance_valid(control) and control is Control and control.is_visible_in_tree() and control.get_global_rect().has_point(position):
