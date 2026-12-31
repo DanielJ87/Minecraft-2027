@@ -332,9 +332,9 @@ func _build_initial_world() -> void:
 				continue
 			var floor_y := MIN_Y + 3 + int(abs(cos(float(rx * 13 - rz * 19) * 0.11)) * 3.0)
 			var center := Vector3i(rx, floor_y, rz)
-			for dx in range(-3, 4):
-				for dz in range(-3, 4):
-					for dy in range(0, 4):
+			for dx in range(-3, 4)):
+				for dz in range(-3, 4)):
+					for dy in range(0, 4)):
 						var edge: bool = abs(dx) == 3 or abs(dz) == 3 or dy == 0 or dy == 3
 						var cell: Vector3i = center + Vector3i(dx, dy, dz)
 						if edge:
@@ -410,7 +410,7 @@ func _build_village(cx: int, cz: int, ground_y: int) -> void:
 			blocks[Vector3i(cx + x, ground_y + 1, cz + z)] = 4
 	# Postes de madera que marcan la entrada a la aldea.
 	for side in [-2, 2]:
-		for y in range(1, 4):
+		for y in range(1, 4)):
 			blocks[Vector3i(cx + side, ground_y + y, cz - 8)] = 4
 		blocks[Vector3i(cx + side, ground_y + 4, cz - 8)] = 5
 	# Faroles decorativos de vidrio junto al camino principal.
@@ -418,7 +418,7 @@ func _build_village(cx: int, cz: int, ground_y: int) -> void:
 	for lamp_z in [2, 7]:
 		for side in [-3, 3]:
 			blocks[Vector3i(cx + side, ground_y + 1, cz + lamp_z)] = 10
-			for lamp_y in range(2, 4):
+			for lamp_y in range(2, 4)):
 				blocks[Vector3i(cx + side, ground_y + lamp_y, cz + lamp_z)] = 4
 			blocks[Vector3i(cx + side, ground_y + 4, cz + lamp_z)] = 73
 
@@ -426,7 +426,7 @@ func _build_village_house(origin: Vector3i) -> void:
 	for x in range(5):
 		for z in range(5):
 			blocks[origin + Vector3i(x, 0, z)] = 9
-			for y in range(1, 4):
+			for y in range(1, 4)):
 				var perimeter := x == 0 or x == 4 or z == 0 or z == 4
 				if not perimeter:
 					continue
@@ -438,12 +438,12 @@ func _build_village_house(origin: Vector3i) -> void:
 				blocks[origin + Vector3i(x, y, z)] = 4 if y == 1 else 9
 			blocks[origin + Vector3i(x, 4, z)] = 9
 	# Completa el techo para que el interior quede protegido de la lluvia.
-	for roof_x in range(1, 4):
-		for roof_z in range(1, 4):
+	for roof_x in range(1, 4)):
+		for roof_z in range(1, 4)):
 			blocks[origin + Vector3i(roof_x, 4, roof_z)] = 9
 	# Chimenea de piedra en la esquina trasera de la vivienda.
 	for chimney_y in range(5, 8):
-		blocks[origin + Vector3i(4, chimney_y, 4)] = 10
+		blocks[origin + Vector3i(4, chimney_y, 4))] = 10
 	# Ventanas laterales con vidrio transparente en las casas nuevas de las aldeas.
 	for window_cell in [Vector3i(0, 2, 2), Vector3i(4, 2, 2)]:
 		blocks[origin + window_cell] = 73
@@ -628,7 +628,7 @@ func _append_stair_box(cell: Vector3, half_size: Vector3, offset: Vector3, kind:
 		if face_index == skipped_face:
 			continue
 		var face: Array = FACES[face_index]
-		var rotation_angle := float(posmodi(orientation, 4)) * PI * 0.5
+		var rotation_angle := float(int(posmod(orientation, 4))) * PI * 0.5
 		var normal := Vector3(face[0]).rotated(Vector3.UP, rotation_angle)
 		var rotated_offset := offset.rotated(Vector3.UP, rotation_angle)
 		var start := vertices.size()
@@ -756,7 +756,7 @@ func _build_dimension_fortress() -> void:
 		for z in range(-5, 6):
 			blocks[Vector3i(cx + x, ground, cz + z)] = wall_kind
 			if abs(x) == 5 or abs(z) == 5:
-				for y in range(1, 4):
+				for y in range(1, 4)):
 					blocks[Vector3i(cx + x, ground + y, cz + z)] = wall_kind
 	for dx in [-5, 5]:
 		for dz in [-5, 5]:
@@ -767,7 +767,7 @@ func _build_dimension_fortress() -> void:
 			blocks[Vector3i(cx + x, ground + 1, cz + z)] = 40
 	blocks[Vector3i(cx, ground + 1, cz + 2)] = 12
 	blocks[Vector3i(cx, ground + 4, cz)] = pillar_kind
-	for y in range(1, 4):
+	for y in range(1, 4)):
 		blocks[Vector3i(cx, ground + y, cz - 5)] = 0
 
 
@@ -833,13 +833,13 @@ func _build_underground_dungeon() -> void:
 func _build_dimension_portal() -> void:
 	var ground := _height_at(0, 3)
 	portal_position = Vector3(0, ground + 2.0, 3)
-	for y in range(0, 4):
+	for y in range(0, 4)):
 		blocks[Vector3i(-1, ground + y, 3)] = 53
 		blocks[Vector3i(1, ground + y, 3)] = 53
 	for x in range(-1, 2):
 		blocks[Vector3i(x, ground, 3)] = 53
 		blocks[Vector3i(x, ground + 4, 3)] = 53
-	for y in range(1, 4):
+	for y in range(1, 4)):
 		blocks[Vector3i(0, ground + y, 3)] = 54
 
 func is_near_portal(player_position: Vector3) -> bool:
@@ -897,7 +897,7 @@ func set_block(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y:
 		return
 	var next_kind := maxi(0, kind)
-	var next_orientation := posmodi(orientation, 4)
+	var next_orientation := int(posmod(orientation, 4))
 	if next_kind > 84:
 		return
 	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
@@ -910,7 +910,7 @@ func set_block(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 func _apply_block_change(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 	var previous_kind := int(blocks.get(cell, 0))
 	var previous_orientation := int(block_rotations.get(cell, 0))
-	var next_orientation := posmodi(orientation, 4)
+	var next_orientation := int(posmod(orientation, 4))
 	if previous_kind == kind and (kind < 80 or previous_orientation == next_orientation):
 		return
 	if kind == 0:
@@ -933,7 +933,7 @@ func request_set_block(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 		return
 	if cell.x < -WORLD_RADIUS - 64 or cell.x > WORLD_RADIUS + 64 or cell.z < -WORLD_RADIUS - 64 or cell.z > WORLD_RADIUS + 64:
 		return
-	var safe_orientation := posmodi(orientation, 4)
+	var safe_orientation := int(posmod(orientation, 4))
 	_apply_block_change(cell, kind, safe_orientation)
 	rpc("apply_remote_block", cell, kind, safe_orientation)
 
@@ -941,7 +941,7 @@ func request_set_block(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 func apply_remote_block(cell: Vector3i, kind: int, orientation: int = 0) -> void:
 	if cell.y < MIN_Y or cell.y > MAX_Y or kind < 0 or kind > 84:
 		return
-	_apply_block_change(cell, kind, posmodi(orientation, 4))
+	_apply_block_change(cell, kind, int(posmod(orientation, 4)))
 
 func _on_network_peer_connected(peer_id: int) -> void:
 	_send_world_snapshot(peer_id)
@@ -975,7 +975,7 @@ func receive_world_snapshot(chunk: Array, final_chunk: bool) -> void:
 		if entry is Array and (entry.size() == 4 or entry.size() == 5):
 			var cell := Vector3i(int(entry[0]), int(entry[1]), int(entry[2]))
 			var kind := int(entry[3])
-			var orientation := posmodi(int(entry[4]), 4) if entry.size() >= 5 else 0
+			var orientation := int(posmod(int(entry[4]), 4)) if entry.size() >= 5 else 0
 			if cell.y >= MIN_Y and cell.y <= MAX_Y and kind > 0 and kind <= 84:
 				blocks[cell] = kind
 				if kind >= 80 and kind <= 84 and orientation != 0:
@@ -1067,7 +1067,7 @@ func load_world() -> bool:
 			var kind := int(entry[3])
 			blocks[cell] = kind
 			if entry.size() >= 5 and kind >= 80 and kind <= 84:
-				var orientation := posmodi(int(entry[4]), 4)
+				var orientation := int(posmod(int(entry[4]), 4))
 				if orientation != 0:
 					block_rotations[cell] = orientation
 	var saved_centers: Variant = parsed.get("village_centers", [])
