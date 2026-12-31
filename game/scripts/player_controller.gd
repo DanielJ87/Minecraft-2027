@@ -759,8 +759,8 @@ func _poll_gamepad(joy_id: int) -> void:
 		gamepad_buttons[action_name] = down
 	gamepad_run = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_LEFT_STICK)
 	gamepad_crouch = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_DPAD_DOWN)
-	gamepad_defend = _gamepad_trigger_pressed(joy_id, JOY_AXIS_TRIGGER_LEFT, JOY_BUTTON_LEFT_SHOULDER)
-	var mining_now := _gamepad_trigger_pressed(joy_id, JOY_AXIS_TRIGGER_RIGHT, JOY_BUTTON_RIGHT_SHOULDER)
+	gamepad_defend = _gamepad_trigger_pressed(joy_id, JOY_AXIS_TRIGGER_LEFT, JOY_BUTTON_LEFT_TRIGGER)
+	var mining_now := _gamepad_trigger_pressed(joy_id, JOY_AXIS_TRIGGER_RIGHT, JOY_BUTTON_RIGHT_TRIGGER)
 	if mining_now and not gamepad_mining:
 		mobile_mining_timer = 0.0
 	gamepad_mining = mining_now
