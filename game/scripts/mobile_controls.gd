@@ -181,7 +181,7 @@ func _input(event: InputEvent) -> void:
 						hold_action_touch_counts[action] = touch_count + 1
 						if touch_count == 0:
 							_hold_action(action, true)
-				else:
+					else:
 						_tap_action(action)
 					get_viewport().set_input_as_handled()
 					return
