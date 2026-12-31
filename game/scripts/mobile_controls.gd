@@ -7,6 +7,8 @@ var joystick_knob: Panel
 var joystick_touch_id := -1
 var joystick_radius := 58.0
 var joystick_deadzone := 0.12
+var touch_look_id := -1
+var last_touch_position := Vector2.ZERO
 var action_buttons: Dictionary = {}
 var active_button_touches: Dictionary = {}
 var hold_action_touch_counts: Dictionary = {}
@@ -37,6 +39,7 @@ func _release_all_touch_inputs() -> void:
 		# Evita que un salto táctil pendiente se ejecute al recuperar el foco.
 		player.set("mobile_jump", false)
 	joystick_touch_id = -1
+	touch_look_id = -1
 	active_button_touches.clear()
 	hold_action_touch_counts.clear()
 	for control in action_buttons.keys():
@@ -105,6 +108,7 @@ func _build_controls() -> void:
 
 	var hotbar := HBoxContainer.new()
 	hotbar.name = "Hotbar"
+	hotbar.add_to_group("mobile_control_buttons")
 	hotbar.mouse_filter = Control.MOUSE_FILTER_STOP
 	hotbar.anchor_left = 0.5
 	hotbar.anchor_right = 0.5
@@ -187,11 +191,19 @@ func _input(event: InputEvent) -> void:
 						_tap_action(action)
 					get_viewport().set_input_as_handled()
 					return
+			if event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and not _is_touch_over_ui(event.position):
+				touch_look_id = event.index
+				last_touch_position = event.position
+				get_viewport().set_input_as_handled()
+				return
 		else:
 			if event.index == joystick_touch_id:
 				joystick_touch_id = -1
 				player.set("mobile_move", Vector2.ZERO)
 				_reset_knob()
+				get_viewport().set_input_as_handled()
+			if event.index == touch_look_id:
+				touch_look_id = -1
 				get_viewport().set_input_as_handled()
 			if active_button_touches.has(event.index):
 				var data: Dictionary = active_button_touches[event.index]
@@ -212,6 +224,17 @@ func _input(event: InputEvent) -> void:
 		if event.index == joystick_touch_id:
 			_update_joystick(event.position)
 			get_viewport().set_input_as_handled()
+		elif event.index == touch_look_id:
+			var drag_delta := event.position - last_touch_position
+			last_touch_position = event.position
+			player.call("_rotate_view", drag_delta)
+			get_viewport().set_input_as_handled()
+
+func _is_touch_over_ui(screen_position: Vector2) -> bool:
+	for control in get_tree().get_nodes_in_group("mobile_control_buttons"):
+		if is_instance_valid(control) and control is Control and control.is_visible_in_tree() and _screen_point_in_control(control, screen_position):
+			return true
+	return false
 
 func _screen_to_local(control: Control, screen_position: Vector2) -> Vector2:
 	# Los eventos táctiles llegan en coordenadas del viewport; los controles
