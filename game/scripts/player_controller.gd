@@ -718,6 +718,18 @@ func _load_controls_config() -> void:
 		if saved_layouts is Dictionary:
 			button_layouts = saved_layouts
 
+func _apply_gamepad_deadzone(value: Vector2, deadzone: float = 0.18) -> Vector2:
+	var strength := value.length()
+	if strength <= deadzone:
+		return Vector2.ZERO
+	var scaled_strength := clampf((strength - deadzone) / (1.0 - deadzone), 0.0, 1.0)
+	return value.normalized() * scaled_strength
+
+func _trigger_strength(joy_id: int, axis: int) -> float:
+	var raw := Input.get_joy_axis(joy_id, axis)
+	# Algunos mandos informan -1 en reposo y otros 0; cubrimos ambos formatos.
+	return maxf(raw, (raw + 1.0) * 0.5)
+
 func _poll_gamepad(joy_id: int) -> void:
 	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER, "armor": JOY_BUTTON_DPAD_UP, "interact": JOY_BUTTON_RIGHT_STICK, "inventory": JOY_BUTTON_BACK, "trade": JOY_BUTTON_DPAD_RIGHT, "portal": JOY_BUTTON_DPAD_LEFT}
 	for action_name in buttons:
@@ -739,6 +751,11 @@ func _poll_gamepad(joy_id: int) -> void:
 		gamepad_buttons[action_name] = down
 	mobile_run = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_LEFT_STICK)
 	mobile_crouch = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_DPAD_DOWN)
+	mobile_defend = _trigger_strength(joy_id, JOY_AXIS_TRIGGER_LEFT) > 0.58
+	var mining_now := _trigger_strength(joy_id, JOY_AXIS_TRIGGER_RIGHT) > 0.58
+	if mining_now and not mobile_mining:
+		mobile_mining_timer = 0.0
+	mobile_mining = mining_now
 
 func _haptic_feedback(duration_ms: int) -> void:
 	if _is_mobile_platform():
@@ -1130,11 +1147,13 @@ func _physics_process(delta: float) -> void:
 	if not pads.is_empty():
 		var joy_id: int = pads[0]
 		var left_stick := Vector2(Input.get_joy_axis(joy_id, JOY_AXIS_LEFT_X), Input.get_joy_axis(joy_id, JOY_AXIS_LEFT_Y))
-		if left_stick.length() > 0.18:
-			input_dir = left_stick.limit_length(1.0)
+		var left_input := _apply_gamepad_deadzone(left_stick)
+		if left_input != Vector2.ZERO:
+			input_dir = left_input
 		var right_stick := Vector2(Input.get_joy_axis(joy_id, JOY_AXIS_RIGHT_X), Input.get_joy_axis(joy_id, JOY_AXIS_RIGHT_Y))
-		if right_stick.length() > 0.18:
-			_rotate_view(right_stick * 12.0)
+		var right_input := _apply_gamepad_deadzone(right_stick, 0.16)
+		if right_input != Vector2.ZERO:
+			_rotate_view(right_input * 12.0)
 		_poll_gamepad(joy_id)
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	var movement_multiplier := 0.45 if mobile_crouch else (1.65 if mobile_run else 1.0)
