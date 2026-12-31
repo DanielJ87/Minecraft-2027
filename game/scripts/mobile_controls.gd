@@ -9,6 +9,7 @@ var joystick_radius := 58.0
 var joystick_deadzone := 0.12
 var action_buttons: Dictionary = {}
 var active_button_touches: Dictionary = {}
+var hold_action_touch_counts: Dictionary = {}
 
 func _ready() -> void:
 	set_process_input(true)
@@ -156,7 +157,10 @@ func _input(event: InputEvent) -> void:
 					active_button_touches[event.index] = {"action": action, "hold": bool(data["hold"]), "control": control}
 					control.button_pressed = true
 					if bool(data["hold"]):
-						_hold_action(action, true)
+						var touch_count := int(hold_action_touch_counts.get(action, 0))
+						hold_action_touch_counts[action] = touch_count + 1
+						if touch_count == 0:
+							_hold_action(action, true)
 					else:
 						_tap_action(action)
 					get_viewport().set_input_as_handled()
@@ -170,7 +174,13 @@ func _input(event: InputEvent) -> void:
 			if active_button_touches.has(event.index):
 				var data: Dictionary = active_button_touches[event.index]
 				if bool(data["hold"]):
-					_hold_action(str(data["action"]), false)
+					var action := str(data["action"])
+					var touch_count := maxi(0, int(hold_action_touch_counts.get(action, 1)) - 1)
+					if touch_count == 0:
+						hold_action_touch_counts.erase(action)
+						_hold_action(action, false)
+					else:
+						hold_action_touch_counts[action] = touch_count
 				var control: Control = data["control"]
 				if is_instance_valid(control):
 					control.button_pressed = false
