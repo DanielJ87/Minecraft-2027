@@ -11,6 +11,7 @@ var action_buttons: Dictionary = {}
 var active_button_touches: Dictionary = {}
 
 func _ready() -> void:
+	set_process_input(true)
 	layer = 20
 	follow_viewport_enabled = false
 	player = get_parent().get_node_or_null("Player")
@@ -143,13 +144,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if joystick_touch_id == -1 and joystick_base.get_global_rect().grow(36.0).has_point(event.position):
+			if joystick_touch_id == -1 and _screen_point_in_control(joystick_base, event.position, 36.0):
 				joystick_touch_id = event.index
 				_update_joystick(event.position)
 				get_viewport().set_input_as_handled()
 				return
 			for control in action_buttons.keys():
-				if is_instance_valid(control) and control.get_global_rect().has_point(event.position):
+				if is_instance_valid(control) and _screen_point_in_control(control, event.position):
 					var data: Dictionary = action_buttons[control]
 					var action := str(data["action"])
 					active_button_touches[event.index] = {"action": action, "hold": bool(data["hold"]), "control": control}
@@ -180,11 +181,20 @@ func _input(event: InputEvent) -> void:
 			_update_joystick(event.position)
 			get_viewport().set_input_as_handled()
 
+func _screen_to_local(control: Control, screen_position: Vector2) -> Vector2:
+	# Los eventos táctiles llegan en coordenadas del viewport; los controles
+	# de un CanvasLayer pueden tener otra transformación de canvas.
+	return control.get_global_transform_with_canvas().affine_inverse() * screen_position
+
+func _screen_point_in_control(control: Control, screen_position: Vector2, margin: float = 0.0) -> bool:
+	var local_position := _screen_to_local(control, screen_position)
+	return Rect2(Vector2.ZERO, control.size).grow(margin).has_point(local_position)
+
 func _update_joystick(screen_position: Vector2) -> void:
-	var rect := joystick_base.get_global_rect()
-	var center := rect.get_center()
-	var offset := screen_position - center
-	var travel := minf(joystick_radius, minf(rect.size.x, rect.size.y) * 0.38)
+	var local_position := _screen_to_local(joystick_base, screen_position)
+	var center := joystick_base.size * 0.5
+	var offset := local_position - center
+	var travel := minf(joystick_radius, minf(joystick_base.size.x, joystick_base.size.y) * 0.38)
 	if travel <= 0.0:
 		return
 	if offset.length() > travel:
