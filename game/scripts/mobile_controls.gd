@@ -199,7 +199,8 @@ func _update_joystick(screen_position: Vector2) -> void:
 		return
 	if offset.length() > travel:
 		offset = offset.normalized() * travel
-	var movement := Vector2(offset.x, -offset.y) / travel
+	# En pantalla, Y negativo es hacia arriba; en Input.get_vector, Y negativo es avanzar.
+	var movement := offset / travel
 	if movement.length() < joystick_deadzone:
 		movement = Vector2.ZERO
 	player.set("mobile_move", movement.limit_length(1.0))
