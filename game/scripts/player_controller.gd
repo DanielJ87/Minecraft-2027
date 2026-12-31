@@ -149,6 +149,19 @@ func _ready() -> void:
 		call_deferred("_send_network_state")
 	# Los controles táctiles ahora se crean desde MobileControls en gameplay.tscn.
 	# Evita duplicar controles y mantiene el HUD independiente del jugador.
+	# Respaldo: si MobileControls no llegó a crear su interfaz (por ejemplo,
+	# por un fallo de inicialización), el jugador genera el HUD táctil propio.
+	call_deferred("_ensure_mobile_hud")
+
+
+func _ensure_mobile_hud() -> void:
+	if not _is_mobile_platform():
+		return
+	var scene_root := get_parent()
+	if scene_root != null and scene_root.get_node_or_null("MobileControls/TouchControls") != null:
+		return
+	push_warning("MobileControls no creó la interfaz; activando HUD táctil de respaldo.")
+	_create_mobile_hud()
 
 
 func _create_local_player_visual() -> void:
