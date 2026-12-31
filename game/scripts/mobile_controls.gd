@@ -245,7 +245,7 @@ func _input(event: InputEvent) -> void:
 			_update_joystick(event.position)
 			get_viewport().set_input_as_handled()
 		elif event.index == touch_look_id:
-			var drag_delta := event.position - last_touch_position
+			var drag_delta: Vector2 = event.position - last_touch_position
 			last_touch_position = event.position
 			player.call("_rotate_view", drag_delta)
 			get_viewport().set_input_as_handled()
