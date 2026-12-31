@@ -734,6 +734,10 @@ func _trigger_strength(joy_id: int, axis: int) -> float:
 	# Algunos mandos informan -1 en reposo y otros 0; cubrimos ambos formatos.
 	return maxf(raw, (raw + 1.0) * 0.5)
 
+func _gamepad_trigger_pressed(joy_id: int, axis: int, trigger_button: JoyButton) -> bool:
+	# Hay mandos Android/USB que exponen L2/R2 como botones y no como ejes.
+	return _trigger_strength(joy_id, axis) > 0.58 or Input.is_joy_button_pressed(joy_id, trigger_button)
+
 func _poll_gamepad(joy_id: int) -> void:
 	var buttons := {"jump": JOY_BUTTON_A, "break": JOY_BUTTON_X, "place": JOY_BUTTON_B, "cycle": JOY_BUTTON_Y, "save": JOY_BUTTON_START, "attack": JOY_BUTTON_RIGHT_SHOULDER, "eat": JOY_BUTTON_LEFT_SHOULDER, "armor": JOY_BUTTON_DPAD_UP, "interact": JOY_BUTTON_RIGHT_STICK, "inventory": JOY_BUTTON_BACK, "trade": JOY_BUTTON_DPAD_RIGHT, "portal": JOY_BUTTON_DPAD_LEFT}
 	for action_name in buttons:
@@ -755,8 +759,8 @@ func _poll_gamepad(joy_id: int) -> void:
 		gamepad_buttons[action_name] = down
 	gamepad_run = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_LEFT_STICK)
 	gamepad_crouch = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_DPAD_DOWN)
-	gamepad_defend = _trigger_strength(joy_id, JOY_AXIS_TRIGGER_LEFT) > 0.58
-	var mining_now := _trigger_strength(joy_id, JOY_AXIS_TRIGGER_RIGHT) > 0.58
+	gamepad_defend = _gamepad_trigger_pressed(joy_id, JOY_AXIS_TRIGGER_LEFT, JOY_BUTTON_LEFT_SHOULDER)
+	var mining_now := _gamepad_trigger_pressed(joy_id, JOY_AXIS_TRIGGER_RIGHT, JOY_BUTTON_RIGHT_SHOULDER)
 	if mining_now and not gamepad_mining:
 		mobile_mining_timer = 0.0
 	gamepad_mining = mining_now
