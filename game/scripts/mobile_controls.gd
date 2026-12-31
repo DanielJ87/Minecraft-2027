@@ -14,15 +14,33 @@ var active_button_touches: Dictionary = {}
 var hold_action_touch_counts: Dictionary = {}
 
 func _ready() -> void:
+	# Esperar a que la escena termine de entrar al árbol antes de buscar al jugador
+	# y construir la interfaz. En algunos Android la inicialización inmediata
+	# ocurría antes de que el nodo Player estuviera listo.
 	set_process_input(true)
-	layer = 20
+	layer = 100
 	follow_viewport_enabled = false
-	player = get_parent().get_node_or_null("Player")
+	call_deferred("_initialize_mobile_controls")
+
+
+func _initialize_mobile_controls() -> void:
+	if is_instance_valid(joystick_base):
+		return
+	var scene_root := get_parent()
+	if scene_root == null:
+		push_error("MobileControls: no tiene escena padre.")
+		return
+	player = scene_root.get_node_or_null("Player")
 	if player == null:
-		push_error("MobileControls: no se encontró el nodo Player.")
+		await get_tree().process_frame
+		player = scene_root.get_node_or_null("Player")
+	if player == null:
+		push_error("MobileControls: no se encontró Player; no se pueden activar los controles.")
 		return
 	_build_controls()
-	print("MINECRAFT-2027: controles táctiles multitáctiles activos.")
+	if is_instance_valid(get_node_or_null("TouchControls")):
+		get_node("TouchControls").visible = true
+	print("MINECRAFT-2027: controles táctiles multitáctiles inicializados.")
 
 func _notification(what: int) -> void:
 	# Android puede interrumpir la app (notificación, cambio de ventana o bloqueo)
@@ -52,6 +70,8 @@ func _build_controls() -> void:
 	root.name = "TouchControls"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.visible = true
+	root.z_index = 100
 	add_child(root)
 
 	var viewport_size := get_viewport().get_visible_rect().size
