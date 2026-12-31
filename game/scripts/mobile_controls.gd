@@ -189,7 +189,7 @@ func _update_joystick(screen_position: Vector2) -> void:
 		return
 	if offset.length() > travel:
 		offset = offset.normalized() * travel
-	var movement := Vector2(offset.x, -offset.y) / travel
+	var movement := Vector2(offset.x, offset.y) / travel
 	if movement.length() < joystick_deadzone:
 		movement = Vector2.ZERO
 	player.set("mobile_move", movement.limit_length(1.0))
