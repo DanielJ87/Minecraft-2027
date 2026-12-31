@@ -34,6 +34,8 @@ func _release_all_touch_inputs() -> void:
 		for action in hold_action_touch_counts.keys():
 			_hold_action(str(action), false)
 		player.set("mobile_move", Vector2.ZERO)
+		# Evita que un salto táctil pendiente se ejecute al recuperar el foco.
+		player.set("mobile_jump", false)
 	joystick_touch_id = -1
 	active_button_touches.clear()
 	hold_action_touch_counts.clear()
