@@ -1,34 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
 <defs>
- <clipPath id="r"><rect width="512" height="512" rx="92"/></clipPath>
- <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1648a5"/><stop offset=".58" stop-color="#f49b42"/><stop offset="1" stop-color="#ffd45b"/></linearGradient>
- <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff36a"/><stop offset="1" stop-color="#e98a08"/></linearGradient>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#8bd8ff"/><stop offset="1" stop-color="#e5f7ff"/></linearGradient>
+ <linearGradient id="top" x2="0" y2="1"><stop stop-color="#79dc43"/><stop offset="1" stop-color="#319b28"/></linearGradient>
+ <linearGradient id="front" x2="0" y2="1"><stop stop-color="#a66b3e"/><stop offset="1" stop-color="#704126"/></linearGradient>
+ <linearGradient id="side" x2="1" y2="0"><stop stop-color="#754329"/><stop offset="1" stop-color="#4d2d20"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="15"/></filter>
 </defs>
-<g clip-path="url(#r)">
- <rect width="512" height="512" fill="url(#sky)"/>
- <circle cx="405" cy="240" r="58" fill="#fff0a0" opacity=".9"/>
- <path d="M0 305 95 190l68 82 68-106 100 139 76-88 105 95v200H0Z" fill="#526c8d"/>
- <path d="m0 340 95-105 68 82 68-100 100 139 76-88 105 95v149H0Z" fill="#284b39"/>
- <path d="M0 360h512v152H0Z" fill="#397d32"/>
- <path d="M0 385h512v127H0Z" fill="#75472d"/>
- <g fill="#59b83b"><path d="M0 360h512v26H0z"/><path d="M40 328h72v48H40zM380 318h74v56h-74zM145 342h52v34h-52z"/></g>
- <g fill="#795036"><path d="M48 386h48v48H48zM145 420h48v48h-48zM290 390h48v48h-48zM410 425h48v48h-48z"/></g>
- <g fill="#9b6a45"><path d="M96 386h49v48H96zM240 430h49v48h-49zM338 390h48v48h-48z"/></g>
- <g transform="translate(165 185)">
-  <rect x="54" y="0" width="112" height="112" fill="#b87945"/>
-  <rect x="54" y="0" width="112" height="24" fill="#75442c"/>
-  <rect x="70" y="43" width="25" height="22" fill="#fff"/><rect x="127" y="43" width="25" height="22" fill="#fff"/>
-  <rect x="79" y="48" width="13" height="17" fill="#2b69c7"/><rect x="136" y="48" width="13" height="17" fill="#2b69c7"/>
-  <rect x="95" y="82" width="31" height="12" fill="#5b3024"/>
-  <rect x="36" y="112" width="148" height="120" fill="#21a9c5"/>
-  <path d="M36 112h148v20H36z" fill="#16839c"/>
-  <rect x="42" y="225" width="62" height="95" fill="#2547bd"/><rect x="118" y="225" width="62" height="95" fill="#2547bd"/>
-  <rect x="0" y="126" width="38" height="110" fill="#b87945"/><rect x="182" y="126" width="38" height="110" fill="#b87945"/>
-  <path d="M-3 110 12 92 92 154 78 174z" fill="#30d5e7"/><path d="M-3 110 12 92 24 104 9 122z" fill="#a5f4ff"/>
- </g>
- <g transform="translate(28 295)"><rect width="68" height="72" fill="#54c83e"/><rect x="10" y="18" width="19" height="22" fill="#111"/><rect x="42" y="18" width="17" height="22" fill="#111"/><rect x="23" y="47" width="22" height="17" fill="#111"/></g>
- <g transform="translate(410 310)"><rect width="62" height="62" fill="#f29ba7"/><rect x="10" y="16" width="13" height="14" fill="#211"/><rect x="39" y="16" width="13" height="14" fill="#211"/><rect x="23" y="42" width="18" height="10" fill="#b95c68"/></g>
- <path d="M30 38h452v108H30z" fill="#10151f" opacity=".78"/>
- <text x="256" y="96" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="57" font-weight="900" fill="#f5f1e9" stroke="#171717" stroke-width="8" paint-order="stroke">MINECRAFT</text>
- <text x="256" y="139" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="50" font-weight="900" fill="url(#gold)" stroke="#4b2300" stroke-width="7" paint-order="stroke">2027</text>
-</g></svg>
+<rect width="512" height="512" rx="88" fill="url(#bg)"/>
+<ellipse cx="256" cy="424" rx="164" ry="28" fill="#31536a" opacity=".28" filter="url(#shadow)"/>
+<g stroke="#30291f" stroke-width="8" stroke-linejoin="round">
+ <path d="M70 180 256 78 442 180 256 284Z" fill="url(#top)"/>
+ <path d="M70 180 256 284 256 444 70 338Z" fill="url(#front)"/>
+ <path d="M442 180 256 284 256 444 442 338Z" fill="url(#side)"/>
+</g>
+<g fill="#8be34d">
+ <path d="m93 182 26-14 25 14-26 15zM158 145l27-15 25 15-27 15zM231 107l25-14 26 14-26 15zM303 145l26-15 25 15-26 15zM374 182l26-14 22 12-26 16z"/>
+ <path d="m120 208 25-14 24 14-25 14zM191 246l24-14 25 14-24 14zM278 198l24-14 25 14-24 14zM350 237l25-14 24 14-25 14z"/>
+</g>
+<g fill="#b47b4e" opacity=".95">
+ <path d="m92 235 26 14v30l-26-15zM150 270l24 14v29l-24-14zM211 303l23 13v31l-23-13zM95 303l26 15v29l-26-15zM160 340l25 14v28l-25-14z"/>
+ <path d="m290 312 24-14v29l-24 14zM359 274l25-14v30l-25 14zM407 237l19-11v29l-19 11zM291 382l24-14v29l-24 14zM365 342l25-14v29l-25 14z"/>
+</g>
+<path d="M70 180 256 284 442 180" fill="none" stroke="#243b20" stroke-width="7" opacity=".65"/>
+</svg>
