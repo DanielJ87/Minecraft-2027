@@ -223,6 +223,12 @@ func _tap_action(action: String) -> void:
 		_: player.call("_run_mobile_action", action)
 
 func _select_hotbar_slot(index: int) -> void:
-	if is_instance_valid(player):
-		player.set("selected_block_kind", index + 1)
-		player.call("_update_inventory_hud")
+	if not is_instance_valid(player):
+		return
+	# El octavo bloque construible es el ID 9; el ID 8 corresponde al agua.
+	# La barra rápida debe seleccionar únicamente bloques que se pueden colocar.
+	var hotbar_blocks: Array[int] = [1, 2, 3, 4, 5, 6, 7, 9]
+	if index < 0 or index >= hotbar_blocks.size():
+		return
+	player.set("selected_block_kind", hotbar_blocks[index])
+	player.call("_update_inventory_hud")
