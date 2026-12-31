@@ -1,6 +1,5 @@
 extends CanvasLayer
-## Controles táctiles estilo Minecraft Bedrock: joystick analógico y botones circulares.
-## Los toques del joystick se procesan aquí y se envían al controlador del jugador.
+## Controles táctiles: joystick analógico y botones con gestión multitáctil directa.
 
 var player: Node
 var joystick_base: Panel
@@ -8,6 +7,8 @@ var joystick_knob: Panel
 var joystick_touch_id := -1
 var joystick_radius := 58.0
 var joystick_deadzone := 0.12
+var action_buttons: Dictionary = {}
+var active_button_touches: Dictionary = {}
 
 func _ready() -> void:
 	layer = 20
@@ -17,16 +18,15 @@ func _ready() -> void:
 		push_error("MobileControls: no se encontró el nodo Player.")
 		return
 	_build_controls()
-	print("MINECRAFT-2027: joystick analógico y controles táctiles activos.")
+	print("MINECRAFT-2027: controles táctiles multitáctiles activos.")
 
 func _build_controls() -> void:
 	var root := Control.new()
 	root.name = "TouchControls"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	# Joystick flotante en la esquina inferior izquierda.
 	joystick_base = Panel.new()
 	joystick_base.name = "VirtualJoystick"
 	joystick_base.anchor_left = 0.0
@@ -49,7 +49,6 @@ func _build_controls() -> void:
 	joystick_knob = Panel.new()
 	joystick_knob.name = "JoystickKnob"
 	joystick_knob.size = Vector2(70.0, 70.0)
-	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
 	joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var knob_style := StyleBoxFlat.new()
 	knob_style.bg_color = Color(0.28, 0.30, 0.32, 0.48)
@@ -58,8 +57,8 @@ func _build_controls() -> void:
 	knob_style.set_corner_radius_all(36)
 	joystick_knob.add_theme_stylebox_override("panel", knob_style)
 	joystick_base.add_child(joystick_knob)
+	call_deferred("_reset_knob")
 
-	# Acciones circulares en el lado derecho, con iconos en vez de texto largo.
 	_add_button(root, "»", Vector2(-232, -286), Vector2(76, 76), "run", true, Vector2(1, 1))
 	_add_button(root, "↑", Vector2(-126, -242), Vector2(82, 82), "jump", false, Vector2(1, 1))
 	_add_button(root, "✚", Vector2(-126, -142), Vector2(82, 82), "place", false, Vector2(1, 1))
@@ -67,7 +66,6 @@ func _build_controls() -> void:
 	_add_button(root, "↓", Vector2(-232, -58), Vector2(68, 68), "crouch", true, Vector2(1, 1))
 	_add_button(root, "⛏", Vector2(-316, -150), Vector2(72, 72), "mine", true, Vector2(1, 1))
 
-	# Barra rápida inferior, con selección real del bloque.
 	var hotbar := HBoxContainer.new()
 	hotbar.name = "Hotbar"
 	hotbar.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -91,8 +89,8 @@ func _build_controls() -> void:
 		slot.pressed.connect(func(): _select_hotbar_slot(i))
 		hotbar.add_child(slot)
 
-	_add_button(root, "☰", Vector2(-58, -0), Vector2(48, 48), "inventory", false, Vector2(1, 0))
-	_add_button(root, "⚙", Vector2(-112, -0), Vector2(48, 48), "settings", false, Vector2(1, 0))
+	_add_button(root, "☰", Vector2(-58, 0), Vector2(48, 48), "inventory", false, Vector2(1, 0))
+	_add_button(root, "⚙", Vector2(-112, 0), Vector2(48, 48), "settings", false, Vector2(1, 0))
 
 func _add_button(root: Control, glyph: String, offset: Vector2, button_size: Vector2, action: String, hold: bool, anchor: Vector2) -> void:
 	var button := Button.new()
@@ -105,18 +103,15 @@ func _add_button(root: Control, glyph: String, offset: Vector2, button_size: Vec
 	button.size = button_size
 	button.text = glyph
 	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Los toques se procesan en _input para admitir varios dedos simultáneamente.
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_theme_font_size_override("font_size", 30)
 	button.add_theme_color_override("font_color", Color(0.10, 0.11, 0.12, 0.95))
 	button.add_theme_color_override("font_pressed_color", Color(0.02, 0.03, 0.04, 1.0))
 	_style_button(button, false)
 	button.add_to_group("mobile_control_buttons")
 	root.add_child(button)
-	if hold:
-		button.button_down.connect(func(): _hold_action(action, true))
-		button.button_up.connect(func(): _hold_action(action, false))
-	else:
-		button.pressed.connect(func(): _tap_action(action))
+	action_buttons[button] = {"action": action, "hold": hold}
 
 func _style_button(button: Button, selected: bool) -> void:
 	var normal := StyleBoxFlat.new()
@@ -131,26 +126,54 @@ func _style_button(button: Button, selected: bool) -> void:
 	button.add_theme_stylebox_override("hover", normal)
 
 func _input(event: InputEvent) -> void:
-	if joystick_base == null or not is_instance_valid(player):
+	if not is_instance_valid(player) or joystick_base == null:
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and joystick_touch_id == -1 and joystick_base.get_global_rect().grow(36.0).has_point(event.position):
-			joystick_touch_id = event.index
+		if event.pressed:
+			if joystick_touch_id == -1 and joystick_base.get_global_rect().grow(36.0).has_point(event.position):
+				joystick_touch_id = event.index
+				_update_joystick(event.position)
+				get_viewport().set_input_as_handled()
+				return
+			for control in action_buttons.keys():
+				if is_instance_valid(control) and control.get_global_rect().has_point(event.position):
+					var data: Dictionary = action_buttons[control]
+					var action := str(data["action"])
+					active_button_touches[event.index] = {"action": action, "hold": bool(data["hold"]), "control": control}
+					control.button_pressed = true
+					if bool(data["hold"]):
+						_hold_action(action, true)
+					else:
+						_tap_action(action)
+					get_viewport().set_input_as_handled()
+					return
+		else:
+			if event.index == joystick_touch_id:
+				joystick_touch_id = -1
+				player.set("mobile_move", Vector2.ZERO)
+				_reset_knob()
+				get_viewport().set_input_as_handled()
+			if active_button_touches.has(event.index):
+				var data: Dictionary = active_button_touches[event.index]
+				if bool(data["hold"]):
+					_hold_action(str(data["action"]), false)
+				var control: Control = data["control"]
+				if is_instance_valid(control):
+					control.button_pressed = false
+				active_button_touches.erase(event.index)
+				get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		if event.index == joystick_touch_id:
 			_update_joystick(event.position)
 			get_viewport().set_input_as_handled()
-		elif not event.pressed and event.index == joystick_touch_id:
-			joystick_touch_id = -1
-			player.set("mobile_move", Vector2.ZERO)
-			_reset_knob()
-			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and event.index == joystick_touch_id:
-		_update_joystick(event.position)
-		get_viewport().set_input_as_handled()
 
 func _update_joystick(screen_position: Vector2) -> void:
-	var center := joystick_base.get_global_rect().get_center()
+	var rect := joystick_base.get_global_rect()
+	var center := rect.get_center()
 	var offset := screen_position - center
-	var travel := minf(joystick_radius, minf(joystick_base.size.x, joystick_base.size.y) * 0.38)
+	var travel := minf(joystick_radius, minf(rect.size.x, rect.size.y) * 0.38)
+	if travel <= 0.0:
+		return
 	if offset.length() > travel:
 		offset = offset.normalized() * travel
 	var movement := Vector2(offset.x, -offset.y) / travel
@@ -160,7 +183,8 @@ func _update_joystick(screen_position: Vector2) -> void:
 	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5 + offset
 
 func _reset_knob() -> void:
-	joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
+	if is_instance_valid(joystick_base) and is_instance_valid(joystick_knob):
+		joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
 
 func _hold_action(action: String, pressed: bool) -> void:
 	if is_instance_valid(player):
