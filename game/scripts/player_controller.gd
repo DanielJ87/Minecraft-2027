@@ -75,6 +75,10 @@ var mobile_crouch := false
 var mobile_defend := false
 var mobile_mining := false
 var mobile_mining_timer := 0.0
+var gamepad_run := false
+var gamepad_crouch := false
+var gamepad_defend := false
+var gamepad_mining := false
 var selected_block_kind := 1
 var inventory: Array[int] = []
 var selected_label: Label
@@ -281,7 +285,7 @@ func _process(delta: float) -> void:
 	if player_autosave_timer >= PLAYER_AUTOSAVE_INTERVAL:
 		player_autosave_timer = 0.0
 		_save_player_state()
-	if mobile_mining:
+	if mobile_mining or gamepad_mining:
 		mobile_mining_timer -= delta
 		if mobile_mining_timer <= 0.0:
 			break_or_place_block(false)
@@ -749,13 +753,13 @@ func _poll_gamepad(joy_id: int) -> void:
 				"trade": trade_with_resident()
 				"portal": use_portal()
 		gamepad_buttons[action_name] = down
-	mobile_run = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_LEFT_STICK)
-	mobile_crouch = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_DPAD_DOWN)
-	mobile_defend = _trigger_strength(joy_id, JOY_AXIS_TRIGGER_LEFT) > 0.58
+	gamepad_run = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_LEFT_STICK)
+	gamepad_crouch = Input.is_joy_button_pressed(joy_id, JOY_BUTTON_DPAD_DOWN)
+	gamepad_defend = _trigger_strength(joy_id, JOY_AXIS_TRIGGER_LEFT) > 0.58
 	var mining_now := _trigger_strength(joy_id, JOY_AXIS_TRIGGER_RIGHT) > 0.58
-	if mining_now and not mobile_mining:
+	if mining_now and not gamepad_mining:
 		mobile_mining_timer = 0.0
-	mobile_mining = mining_now
+	gamepad_mining = mining_now
 
 func _haptic_feedback(duration_ms: int) -> void:
 	if _is_mobile_platform():
@@ -1155,8 +1159,16 @@ func _physics_process(delta: float) -> void:
 		if right_input != Vector2.ZERO:
 			_rotate_view(right_input * 12.0)
 		_poll_gamepad(joy_id)
+	else:
+		gamepad_run = false
+		gamepad_crouch = false
+		gamepad_defend = false
+		gamepad_mining = false
+		gamepad_buttons.clear()
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var movement_multiplier := 0.45 if mobile_crouch else (1.65 if mobile_run else 1.0)
+	var crouching := mobile_crouch or gamepad_crouch
+	var running := mobile_run or gamepad_run
+	var movement_multiplier := 0.45 if crouching else (1.65 if running else 1.0)
 	var movement_speed := walk_speed * movement_multiplier * (0.62 if in_water else 1.0)
 	if direction:
 		velocity.x = direction.x * movement_speed
@@ -1755,7 +1767,7 @@ func take_damage(amount: int) -> void:
 	if damage_cooldown > 0.0 or health <= 0:
 		return
 	var armor_reduction := int(ceil(float(armor_points) * 0.18))
-	var shield_reduction := int(ceil(float(amount) * 0.5)) if mobile_defend else 0
+	var shield_reduction := int(ceil(float(amount) * 0.5)) if (mobile_defend or gamepad_defend) else 0
 	var reduced_damage := maxi(1, amount - armor_reduction - shield_reduction)
 	health = maxi(0, health - reduced_damage)
 	_damage_equipped_armor()
