@@ -22,6 +22,26 @@ func _ready() -> void:
 	_build_controls()
 	print("MINECRAFT-2027: controles táctiles multitáctiles activos.")
 
+func _notification(what: int) -> void:
+	# Android puede interrumpir la app (notificación, cambio de ventana o bloqueo)
+	# sin entregar los eventos de soltar dedo. Liberamos las acciones para evitar
+	# que correr, agacharse o minar queden activados al volver al juego.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release_all_touch_inputs()
+
+func _release_all_touch_inputs() -> void:
+	if is_instance_valid(player):
+		for action in hold_action_touch_counts.keys():
+			_hold_action(str(action), false)
+		player.set("mobile_move", Vector2.ZERO)
+	joystick_touch_id = -1
+	active_button_touches.clear()
+	hold_action_touch_counts.clear()
+	for control in action_buttons.keys():
+		if is_instance_valid(control):
+			control.button_pressed = false
+	_reset_knob()
+
 func _build_controls() -> void:
 	var root := Control.new()
 	root.name = "TouchControls"
