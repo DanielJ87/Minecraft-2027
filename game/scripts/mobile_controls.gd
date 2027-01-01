@@ -43,10 +43,10 @@ func _initialize_mobile_controls() -> void:
 	print("MINECRAFT-2027: controles táctiles multitáctiles inicializados.")
 
 func _notification(what: int) -> void:
-	# Android puede interrumpir la app (notificación, cambio de ventana o bloqueo)
-	# sin entregar los eventos de soltar dedo. Liberamos las acciones para evitar
-	# que correr, agacharse o minar queden activados al volver al juego.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+	# Android puede pausar o desenfocar la app (notificación, cambio de ventana,
+	# bloqueo o paso a segundo plano) sin entregar los eventos de soltar dedo.
+	# Liberamos todas las entradas para evitar acciones táctiles trabadas al volver.
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_release_all_touch_inputs()
 
 func _release_all_touch_inputs() -> void:
