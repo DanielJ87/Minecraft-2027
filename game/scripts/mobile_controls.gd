@@ -202,6 +202,8 @@ func _input(event: InputEvent) -> void:
 					var action := str(data["action"])
 					active_button_touches[event.index] = {"action": action, "hold": bool(data["hold"]), "control": control}
 					control.button_pressed = true
+					# Las acciones de toque corto (saltar, atacar, colocar, inventario y ajustes)
+					# se ejecutan al presionar; las acciones de mantener se liberan al soltar.
 					if bool(data["hold"]):
 						var touch_count := int(hold_action_touch_counts.get(action, 0))
 						hold_action_touch_counts[action] = touch_count + 1
