@@ -1,6 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minecraft 2027</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+
 <div id="game"></div>
 
-<!-- Barra de información abajo -->
+<div class="toolbar">
+  <button id="breakBtn" class="active">🪓 Romper</button>
+  <button id="placeBtn">🧱 Colocar</button>
+  <button id="saveBtn">💾 Guardar</button>
+</div>
+
+<div id="crosshair">+</div>
+
+<div class="controls">
+  <div class="pad">
+    <div class="lookhelp">Arrastra para mirar</div>
+    <div>
+      <button data-move="forward">↑</button>
+    </div>
+    <div>
+      <button data-move="left">←</button>
+      <button data-move="back">↓</button>
+      <button data-move="right">→</button>
+    </div>
+  </div>
+  <div class="pad">
+    <button id="jumpBtn">🦘 SALTAR</button>
+  </div>
+</div>
+
 <div class="hud">
   <div>
     <strong id="status">Cargando...</strong>
@@ -8,6 +43,10 @@
   </div>
 </div>
 
-<!-- Mensajes del juego -->
 <div id="message"></div>
 <div id="loading">Cargando mundo...</div>
+
+<script src="script.js"></script>
+</body>
+</html>
+
