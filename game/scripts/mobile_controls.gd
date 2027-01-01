@@ -26,21 +26,31 @@ func _ready() -> void:
 func _initialize_mobile_controls() -> void:
 	if is_instance_valid(joystick_base):
 		return
+	# Construir primero la interfaz. Aunque el jugador tarde en estar disponible,
+	# el HUD debe aparecer siempre al entrar al mundo y la referencia se reintenta.
+	_build_controls()
+	visible = true
+	var root := get_node_or_null("TouchControls") as Control
+	if root != null:
+		root.visible = true
+		root.show()
+		root.queue_redraw()
+	_bind_player()
+	print("MINECRAFT-2027: HUD táctil creado; jugador conectado: ", is_instance_valid(player))
+
+
+func _bind_player() -> void:
 	var scene_root := get_parent()
 	if scene_root == null:
-		push_error("MobileControls: no tiene escena padre.")
 		return
-	player = scene_root.get_node_or_null("Player")
-	if player == null:
-		await get_tree().process_frame
-		player = scene_root.get_node_or_null("Player")
-	if player == null:
-		push_error("MobileControls: no se encontró Player; no se pueden activar los controles.")
-		return
-	_build_controls()
-	if is_instance_valid(get_node_or_null("TouchControls")):
-		get_node("TouchControls").visible = true
-	print("MINECRAFT-2027: controles táctiles multitáctiles inicializados.")
+	var candidate := scene_root.get_node_or_null("Player")
+	if candidate != null:
+		player = candidate
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(player):
+		_bind_player()
 
 func _notification(what: int) -> void:
 	# Android puede pausar o desenfocar la app (notificación, cambio de ventana,
@@ -91,8 +101,8 @@ func _build_controls() -> void:
 	joystick_base.offset_bottom = -28.0 * control_scale
 	joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var base_style := StyleBoxFlat.new()
-	base_style.bg_color = Color(0.10, 0.12, 0.14, 0.30)
-	base_style.border_color = Color(0.05, 0.06, 0.07, 0.62)
+	base_style.bg_color = Color(0.10, 0.12, 0.14, 0.62)
+	base_style.border_color = Color(0.85, 0.90, 0.95, 0.95)
 	base_style.set_border_width_all(4)
 	base_style.set_corner_radius_all(80)
 	joystick_base.add_theme_stylebox_override("panel", base_style)
@@ -103,7 +113,7 @@ func _build_controls() -> void:
 	joystick_knob.size = Vector2(70.0, 70.0)
 	joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var knob_style := StyleBoxFlat.new()
-	knob_style.bg_color = Color(0.28, 0.30, 0.32, 0.48)
+	knob_style.bg_color = Color(0.78, 0.82, 0.86, 0.82)
 	knob_style.border_color = Color(0.04, 0.05, 0.06, 0.70)
 	knob_style.set_border_width_all(3)
 	knob_style.set_corner_radius_all(36)
@@ -176,8 +186,8 @@ func _add_button(root: Control, glyph: String, offset: Vector2, button_size: Vec
 
 func _style_button(button: Button, selected: bool) -> void:
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.68, 0.70, 0.72, 0.34)
-	normal.border_color = Color(0.05, 0.06, 0.07, 0.70)
+	normal.bg_color = Color(0.78, 0.82, 0.86, 0.78)
+	normal.border_color = Color(0.04, 0.05, 0.06, 0.98)
 	normal.set_border_width_all(3 if selected else 4)
 	normal.set_corner_radius_all(7)
 	button.add_theme_stylebox_override("normal", normal)
