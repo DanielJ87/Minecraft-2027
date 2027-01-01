@@ -1,21 +1,13 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#18251b">
-<title>Mundo de Bloques 3D 2027</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div id="loading">Cargando mundo 3D…</div>
-<header class="hud"><div><strong>MUNDO DE BLOQUES</strong><small>Prototipo 0.1 · Android</small></div><div id="status">Preparando…</div></header>
-<main id="game"><div id="crosshair">＋</div>
-<div class="toolbar"><button id="breakBtn" class="active">⛏ Romper</button><button id="placeBtn">▧ Colocar</button><button id="saveBtn">Guardar</button></div>
-<div class="controls"><div class="pad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div><div class="lookhelp">Arrastrá la pantalla para mirar</div></div>
-<div id="message" role="status"></div>
-</main>
-<footer><span id="blockCount">Bloques: 0</span><span>Explorá · Construí · Jugá</span></footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js"></script>
-<script src="script.js"></script>
-</body></html>
+<div id="game"></div>
+
+<!-- Barra de información abajo -->
+<div class="hud">
+  <div>
+    <strong id="status">Cargando...</strong>
+    <small>Bloques: <span id="blockCount">0</span></small>
+  </div>
+</div>
+
+<!-- Mensajes del juego -->
+<div id="message"></div>
+<div id="loading">Cargando mundo...</div>
