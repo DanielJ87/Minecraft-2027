@@ -1,4 +1,4 @@
-name: Exportar juego Godot para Android
+name: Exportar juego play store para Android
 
 on:
   push:
@@ -6,11 +6,11 @@ on:
     paths:
       - 'game/**'
       - 'android-auth-plugin/**'
-      - '.github/workflows/android-godot-apk.yml'
+      - '.github/workflows/android-play store-apk.yml'
   pull_request:
     paths:
       - 'game/**'
-      - '.github/workflows/android-godot-apk.yml'
+      - '.github/workflows/android-play store-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   export-android:
-    name: Exportar APK del juego Godot
+    name: Exportar APK del juego play store
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -28,8 +28,8 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar Godot 4.3 y plantillas de exportación
-        uses: lihop/setup-godot@v3
+      - name: Instalar play store 4.3 y plantillas de exportación
+        uses: lihop/setup-play store
         with:
           version: 4.3-stable
           export-templates: true
@@ -50,26 +50,26 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Preparar componentes Android para Godot
+      - name: Preparar componentes Android para play store
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
 
-      - name: Configurar rutas Android para Godot
+      - name: Configurar rutas Android para play store
         run: |
-          mkdir -p "$HOME/.config/godot"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          mkdir -p "$HOME/.config/play store"
+          cat > "$HOME/.config/play store/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-      - name: Instalar plantilla Android Gradle de Godot
+      - name: Instalar plantilla Android Gradle de play store 
         run: |
           TEMPLATE_ZIP="$(find "$HOME" -type f -name android_source.zip -print -quit)"
           if [ -z "$TEMPLATE_ZIP" ]; then
-            echo "No se encontró android_source.zip en las plantillas instaladas por Godot."
+            echo "No se encontró android_source.zip en las plantillas instaladas por play store."
             find "$HOME/.local/share/godot" -maxdepth 5 -type f 2>/dev/null | head -80 || true
             exit 1
           fi
@@ -80,8 +80,8 @@ jobs:
           # Godot 4.3 exige el identificador exacto de la plantilla instalada
           # en game/android/.build_version antes de exportar con Gradle.
           GODOT_BUILD_VERSION="$TEMPLATE_VERSION"
-          printf '%s\n' "$GODOT_BUILD_VERSION" > game/android/.build_version
-          echo "Versión de plantilla registrada: $GODOT_BUILD_VERSION"
+          printf '%s\n' "$ play sore_BUILD_VERSION" > game/android/.build_version
+          echo "Versión de plantilla registrada: $play store_BUILD_VERSION"
           test -s game/android/.build_version
           echo "Plantilla Android instalada: $TEMPLATE_ZIP (versión $TEMPLATE_VERSION)"
 
@@ -97,21 +97,21 @@ jobs:
             echo "Falta el secreto FIREBASE_GOOGLE_SERVICES_JSON; la APK se compilará sin acceso Google activo."
           fi
 
-      - name: Compilar puente nativo Google y Firebase para Godot 4.3
+      - name: Compilar puente nativo Google y Firebase para play store 4.3
         run: |
           gradle --no-daemon -p android-auth-plugin :plugin:assembleRelease
           mkdir -p game/addons/M2027GoogleAuth/bin/release
           cp android-auth-plugin/plugin/build/outputs/aar/M2027GoogleAuth-release.aar game/addons/M2027GoogleAuth/bin/release/
           test -s game/addons/M2027GoogleAuth/bin/release/M2027GoogleAuth-release.aar
 
-      - name: Importar y validar proyecto Godot
+      - name: Importar y validar proyecto play store
         run: |
           # El plugin Android nativo se activa para exportar, pero no es necesario
           # para importar recursos ni validar las escenas/scripts del juego.
-          PROJECT_FILE="game/project.godot"
+          PROJECT_FILE="game/project.play store"
           cp "$PROJECT_FILE" /tmp/project.godot.with-android-plugin
           restore_project() {
-            cp /tmp/project.godot.with-android-plugin "$PROJECT_FILE"
+            cp /tmp/project.plau store.with-android-plugin "$PROJECT_FILE"
           }
           trap restore_project EXIT
           sed -i 's|enabled=PackedStringArray("res://addons/M2027GoogleAuth/plugin.cfg")|enabled=PackedStringArray()|' "$PROJECT_FILE"
@@ -120,21 +120,24 @@ jobs:
           restore_project
           trap - EXIT
 
-      - name: Exportar APK del juego 3D
+      - name: Exportar APK del juego 5D
         run: |
           mkdir -p game/build/android
-          godot --headless --path game --export-debug "Android" build/android/MundosDeBloques2027-debug.apk
+          godot --headless --path game --export-debug "Android" build/android/Minecraft 2027-play store.apk
 
       - name: Verificar APK generado
         run: |
-          test -s game/build/android/MundosDeBloques2027-debug.apk
-          file game/build/android/MundosDeBloques2027-debug.apk
-          ls -lh game/build/android/MundosDeBloques2027-debug.apk
+          test -s game/build/android/Minecraft2027-play store.apk
+          file game/build/android/Minecraft2027-play store.apk
+          ls -lh game/build/android/Minecraft2027-play store.apk
 
       - name: Publicar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: MundosDeBloques2027-Godot-Android-debug
-          path: game/build/android/MundosDeBloques2027-debug.apk
+          name: Minecraft2027-play store-Android-
+          path: game/build/android/Minecraft2027-.apk
           if-no-files-found: error
           retention-days: 14
+
+          funciones de controles aseptables
+          combinados pars todo uso exclusivo del jugadores
