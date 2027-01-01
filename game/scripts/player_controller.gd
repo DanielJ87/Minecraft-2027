@@ -157,9 +157,12 @@ func _ensure_mobile_hud() -> void:
 	if not _is_mobile_platform():
 		return
 	var scene_root := get_parent()
-	if scene_root != null and scene_root.get_node_or_null("MobileControls/TouchControls") != null:
+	# MobileControls puede estar inicializándose mediante call_deferred().
+	# Comprobar el nodo raíz evita crear el HUD de respaldo antes de que
+	# aparezca TouchControls y terminar mostrando dos juegos de botones.
+	if scene_root != null and scene_root.get_node_or_null("MobileControls") != null:
 		return
-	push_warning("MobileControls no creó la interfaz; activando HUD táctil de respaldo.")
+	push_warning("MobileControls no está en la escena; activando HUD táctil de respaldo.")
 	_create_mobile_hud()
 
 
