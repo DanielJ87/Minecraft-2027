@@ -27,7 +27,7 @@ breakBtn.onclick=()=>{mode="break";breakBtn.classList.add("active");placeBtn.cla
 placeBtn.onclick=()=>{mode="place";placeBtn.classList.add("active");breakBtn.classList.remove("active");};
 document.getElementById("saveBtn").onclick=()=>{try{localStorage.setItem("mundoBloques2027",JSON.stringify([...blocks.values()].map(m=>m.userData)));notify("Mundo guardado en este dispositivo");}catch(e){notify("No se pudo guardar");}};
 
-// ✅ ACA ESTA LA PARTE DE LOS BOTONES DEL MANDO YA FUNCIONANDO
+// ✅ BOTONES DEL MANDO
 document.querySelectorAll("[data-move]").forEach(b=>{
     const d=b.dataset.move;
     b.addEventListener("pointerdown",e=>{
