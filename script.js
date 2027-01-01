@@ -26,7 +26,17 @@ const breakBtn=document.getElementById("breakBtn"),placeBtn=document.getElementB
 breakBtn.onclick=()=>{mode="break";breakBtn.classList.add("active");placeBtn.classList.remove("active");};
 placeBtn.onclick=()=>{mode="place";placeBtn.classList.add("active");breakBtn.classList.remove("active");};
 document.getElementById("saveBtn").onclick=()=>{try{localStorage.setItem("mundoBloques2027",JSON.stringify([...blocks.values()].map(m=>m.userData)));notify("Mundo guardado en este dispositivo");}catch(e){notify("No se pudo guardar");}};
-document.querySelectorAll("[data-move]").forEach(b=>{const d=b.dataset.move;b.addEventListener("pointerdown",e=>{e.preventDefault();moving[d]=true;});["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,()=>moving[d]=false));});
+
+// ✅ ACA ESTA LA PARTE DE LOS BOTONES DEL MANDO YA FUNCIONANDO
+document.querySelectorAll("[data-move]").forEach(b=>{
+    const d=b.dataset.move;
+    b.addEventListener("pointerdown",e=>{
+        e.preventDefault();
+        moving[d]=true;
+    });
+    ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,()=>moving[d]=false));
+});
+
 addEventListener("keydown",e=>{const map={w:"forward",ArrowUp:"forward",s:"back",ArrowDown:"back",a:"left",ArrowLeft:"left",d:"right",ArrowRight:"right"};if(map[e.key])moving[map[e.key]]=true;if(e.key===" "){e.preventDefault();act();}});
 addEventListener("keyup",e=>{const map={w:"forward",ArrowUp:"forward",s:"back",ArrowDown:"back",a:"left",ArrowLeft:"left",d:"right",ArrowRight:"right"};if(map[e.key])moving[map[e.key]]=false;});
 function tick(){requestAnimationFrame(tick);const speed=.075,forward=(moving.forward?1:0)-(moving.back?1:0),side=(moving.right?1:0)-(moving.left?1:0);player.x+=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed;player.z+=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed;cameraUpdate();renderer.render(scene,camera);}
