@@ -14,10 +14,14 @@ const mats={
     leaf:new THREE.MeshLambertMaterial({color:0x347c35})
 };
 
-const geo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),blockMeshes=[];
-let mode="break",selected="grass",yaw=0,pitch=.42;
+// 📦 INVENTARIO
+const blockNames = ["grass", "dirt", "stone", "wood", "leaf"];
+let selected = "grass";
 
-// ✅ JUGADOR CON GRAVEDAD Y SALTO
+const geo=new THREE.BoxGeometry(1,1,1),blocks=new Map(),blockMeshes=[];
+let mode="break",yaw=0,pitch=.42;
+
+// JUGADOR CON GRAVEDAD Y SALTO
 const player={
     x:0,
     z:5,
@@ -77,7 +81,6 @@ addEventListener("keyup",e=>{
     if(map[e.key])moving[map[e.key]]=false;
 });
 
-// ✅ BOTÓN DE SALTAR EN LA PANTALLA
 const jumpBtn=document.getElementById("jumpBtn");
 if(jumpBtn){
     jumpBtn.addEventListener("pointerdown",()=>{
@@ -88,13 +91,20 @@ if(jumpBtn){
     });
 }
 
+// 📦 BOTONES DEL INVENTARIO
+document.querySelectorAll(".inv-btn").forEach(btn=>{
+    btn.onclick=()=>{
+        selected = btn.dataset.block;
+        notify("Seleccionaste: "+selected);
+    };
+});
+
 function tick(){
     requestAnimationFrame(tick);
     const speed=.075,forward=(moving.forward?1:0)-(moving.back?1:0),side=(moving.right?1:0)-(moving.left?1:0);
     player.x+=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed;
     player.z+=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed;
 
-    // ✅ GRAVEDAD
     player.vy+=gravity;
     player.y+=player.vy;
     player.onGround=false;
