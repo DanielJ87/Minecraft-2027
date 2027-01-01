@@ -36,7 +36,8 @@ document.querySelectorAll("[data-move]").forEach(b=>{
     });
     ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,()=>moving[d]=false));
 });
-
+<link rel="stylesheet" href="style.css">
+    
 addEventListener("keydown",e=>{const map={w:"forward",ArrowUp:"forward",s:"back",ArrowDown:"back",a:"left",ArrowLeft:"left",d:"right",ArrowRight:"right"};if(map[e.key])moving[map[e.key]]=true;if(e.key===" "){e.preventDefault();act();}});
 addEventListener("keyup",e=>{const map={w:"forward",ArrowUp:"forward",s:"back",ArrowDown:"back",a:"left",ArrowLeft:"left",d:"right",ArrowRight:"right"};if(map[e.key])moving[map[e.key]]=false;});
 function tick(){requestAnimationFrame(tick);const speed=.075,forward=(moving.forward?1:0)-(moving.back?1:0),side=(moving.right?1:0)-(moving.left?1:0);player.x+=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed;player.z+=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed;cameraUpdate();renderer.render(scene,camera);}
