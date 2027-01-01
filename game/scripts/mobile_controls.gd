@@ -209,6 +209,8 @@ func _input(event: InputEvent) -> void:
 							_hold_action(action, true)
 					else:
 						_tap_action(action)
+					else:
+						_tap_action(action)
 					get_viewport().set_input_as_handled()
 					return
 			if event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and not _is_touch_over_ui(event.position):
