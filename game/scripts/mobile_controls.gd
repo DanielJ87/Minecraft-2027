@@ -207,10 +207,12 @@ func _input(event: InputEvent) -> void:
 					if bool(data["hold"]):
 						var touch_count := int(hold_action_touch_counts.get(action, 0))
 						hold_action_touch_counts[action] = touch_count + 1
-# Un segundo dedo sobre la misma acción mantiene la pulsación;
+						# Un segundo dedo sobre la misma acción mantiene la pulsación;
 						# no debe ejecutar por error una acción de toque corto.
 						if touch_count == 0:
 							_hold_action(action, true)
+					else:
+						_tap_action(action)
 					get_viewport().set_input_as_handled()
 					return
 			if event.position.x > get_viewport().get_visible_rect().size.x * 0.42 and not _is_touch_over_ui(event.position):
