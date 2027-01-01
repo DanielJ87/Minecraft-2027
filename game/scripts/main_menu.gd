@@ -270,11 +270,9 @@ func _on_update_check_finished(required: bool, message: String) -> void:
 func _on_play_pressed() -> void:
 	if _scene_loading or _play_requested:
 		return
-	if not UpdateManager.check_complete:
-		_play_requested = true
-		_show_loading("COMPROBANDO ACTUALIZACIONES…")
-		return
-	if _update_required:
+	# La verificación online no debe bloquear el modo individual.
+	# Si ya se confirmó una actualización obligatoria, se informa al usuario.
+	if UpdateManager.check_complete and UpdateManager.update_required:
 		_open_page("ACTUALIZACIÓN REQUERIDA", "Instalá la actualización antes de entrar al mundo.")
 		return
 	_open_character_creator()
@@ -282,10 +280,12 @@ func _on_play_pressed() -> void:
 func _start_game_loading() -> void:
 	if _scene_loading:
 		return
-	if UpdateManager.verification_failed_without_cache:
+	# Si la consulta terminó y confirmó una versión obligatoria, respetarla.
+	# Si Internet falla o tarda, permitir jugar con la versión instalada.
+	if UpdateManager.check_complete and UpdateManager.update_required:
 		if _loading_overlay != null:
 			_loading_overlay.visible = false
-		_open_page("SIN VERIFICACIÓN", "Conectate a Internet para comprobar la versión antes de iniciar el juego por primera vez.")
+		_open_page("ACTUALIZACIÓN REQUERIDA", "Instalá la actualización antes de entrar al mundo.")
 		return
 	_show_loading("PREPARANDO EL MUNDO…")
 	var request_error := ResourceLoader.load_threaded_request(GAMEPLAY_SCENE, "PackedScene", true)
