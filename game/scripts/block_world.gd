@@ -332,9 +332,9 @@ func _build_initial_world() -> void:
 				continue
 			var floor_y := MIN_Y + 3 + int(abs(cos(float(rx * 13 - rz * 19) * 0.11)) * 3.0)
 			var center := Vector3i(rx, floor_y, rz)
-			for dx in range(-3, 4)):
-				for dz in range(-3, 4)):
-					for dy in range(0, 4)):
+			for dx in range(-3, 4):
+				for dz in range(-3, 4):
+					for dy in range(0, 4):
 						var edge: bool = abs(dx) == 3 or abs(dz) == 3 or dy == 0 or dy == 3
 						var cell: Vector3i = center + Vector3i(dx, dy, dz)
 						if edge:
@@ -410,7 +410,7 @@ func _build_village(cx: int, cz: int, ground_y: int) -> void:
 			blocks[Vector3i(cx + x, ground_y + 1, cz + z)] = 4
 	# Postes de madera que marcan la entrada a la aldea.
 	for side in [-2, 2]:
-		for y in range(1, 4)):
+		for y in range(1, 4):
 			blocks[Vector3i(cx + side, ground_y + y, cz - 8)] = 4
 		blocks[Vector3i(cx + side, ground_y + 4, cz - 8)] = 5
 	# Faroles decorativos de vidrio junto al camino principal.
@@ -418,7 +418,7 @@ func _build_village(cx: int, cz: int, ground_y: int) -> void:
 	for lamp_z in [2, 7]:
 		for side in [-3, 3]:
 			blocks[Vector3i(cx + side, ground_y + 1, cz + lamp_z)] = 10
-			for lamp_y in range(2, 4)):
+			for lamp_y in range(2, 4):
 				blocks[Vector3i(cx + side, ground_y + lamp_y, cz + lamp_z)] = 4
 			blocks[Vector3i(cx + side, ground_y + 4, cz + lamp_z)] = 73
 
@@ -426,7 +426,7 @@ func _build_village_house(origin: Vector3i) -> void:
 	for x in range(5):
 		for z in range(5):
 			blocks[origin + Vector3i(x, 0, z)] = 9
-			for y in range(1, 4)):
+			for y in range(1, 4):
 				var perimeter := x == 0 or x == 4 or z == 0 or z == 4
 				if not perimeter:
 					continue
@@ -438,12 +438,12 @@ func _build_village_house(origin: Vector3i) -> void:
 				blocks[origin + Vector3i(x, y, z)] = 4 if y == 1 else 9
 			blocks[origin + Vector3i(x, 4, z)] = 9
 	# Completa el techo para que el interior quede protegido de la lluvia.
-	for roof_x in range(1, 4)):
-		for roof_z in range(1, 4)):
+	for roof_x in range(1, 4):
+		for roof_z in range(1, 4):
 			blocks[origin + Vector3i(roof_x, 4, roof_z)] = 9
 	# Chimenea de piedra en la esquina trasera de la vivienda.
 	for chimney_y in range(5, 8):
-		blocks[origin + Vector3i(4, chimney_y, 4))] = 10
+		blocks[origin + Vector3i(4, chimney_y, 4)] = 10
 	# Ventanas laterales con vidrio transparente en las casas nuevas de las aldeas.
 	for window_cell in [Vector3i(0, 2, 2), Vector3i(4, 2, 2)]:
 		blocks[origin + window_cell] = 73
@@ -624,7 +624,7 @@ func _append_stair_geometry(cell: Vector3, kind: int, orientation: int, vertices
 	_append_stair_box(cell, Vector3(0.5, 0.25, 0.25), Vector3(0.0, 0.25, -0.25), kind, vertices, normals, colors, indices, 3, orientation)
 
 func _append_stair_box(cell: Vector3, half_size: Vector3, offset: Vector3, kind: int, vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array, skipped_face: int, orientation: int = 0) -> void:
-	for face_index in range(FACES.size()):
+	for face_index in range(FACES.size():
 		if face_index == skipped_face:
 			continue
 		var face: Array = FACES[face_index]
@@ -668,7 +668,7 @@ func _rebuild_mesh() -> void:
 			_append_door_geometry(Vector3(cell), kind, orientation, open_door_vertices, open_door_normals, open_door_colors, open_door_indices)
 			continue
 		var is_glass := kind == 73 or kind == 78
-		for face_index in range(FACES.size()):
+		for face_index in range(FACES.size():
 			var face: Array = FACES[face_index]
 			var normal: Vector3i = face[0]
 			if blocks.has(cell + normal):
@@ -756,7 +756,7 @@ func _build_dimension_fortress() -> void:
 		for z in range(-5, 6):
 			blocks[Vector3i(cx + x, ground, cz + z)] = wall_kind
 			if abs(x) == 5 or abs(z) == 5:
-				for y in range(1, 4)):
+				for y in range(1, 4):
 					blocks[Vector3i(cx + x, ground + y, cz + z)] = wall_kind
 	for dx in [-5, 5]:
 		for dz in [-5, 5]:
@@ -767,7 +767,7 @@ func _build_dimension_fortress() -> void:
 			blocks[Vector3i(cx + x, ground + 1, cz + z)] = 40
 	blocks[Vector3i(cx, ground + 1, cz + 2)] = 12
 	blocks[Vector3i(cx, ground + 4, cz)] = pillar_kind
-	for y in range(1, 4)):
+	for y in range(1, 4):
 		blocks[Vector3i(cx, ground + y, cz - 5)] = 0
 
 
@@ -833,13 +833,13 @@ func _build_underground_dungeon() -> void:
 func _build_dimension_portal() -> void:
 	var ground := _height_at(0, 3)
 	portal_position = Vector3(0, ground + 2.0, 3)
-	for y in range(0, 4)):
+	for y in range(0, 4):
 		blocks[Vector3i(-1, ground + y, 3)] = 53
 		blocks[Vector3i(1, ground + y, 3)] = 53
 	for x in range(-1, 2):
 		blocks[Vector3i(x, ground, 3)] = 53
 		blocks[Vector3i(x, ground + 4, 3)] = 53
-	for y in range(1, 4)):
+	for y in range(1, 4):
 		blocks[Vector3i(0, ground + y, 3)] = 54
 
 func is_near_portal(player_position: Vector3) -> bool:
