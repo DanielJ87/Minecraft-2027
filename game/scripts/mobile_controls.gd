@@ -14,13 +14,14 @@ var active_button_touches: Dictionary = {}
 var hold_action_touch_counts: Dictionary = {}
 
 func _ready() -> void:
-	# Esperar a que la escena termine de entrar al árbol antes de buscar al jugador
-	# y construir la interfaz. En algunos Android la inicialización inmediata
-	# ocurría antes de que el nodo Player estuviera listo.
+	# Crear el HUD de forma síncrona al entrar en la escena. No depender de una
+	# llamada diferida que puede no ejecutarse antes de que el usuario empiece.
+	set_process(true)
 	set_process_input(true)
 	layer = 100
 	follow_viewport_enabled = false
-	call_deferred("_initialize_mobile_controls")
+	visible = true
+	_initialize_mobile_controls()
 
 
 func _initialize_mobile_controls() -> void:
@@ -49,6 +50,10 @@ func _bind_player() -> void:
 
 
 func _process(_delta: float) -> void:
+	# Respaldo: si Android demora o interrumpe la creación inicial, reconstruir
+	# el HUD en el siguiente frame. La función evita duplicados.
+	if not is_instance_valid(joystick_base):
+		_initialize_mobile_controls()
 	if not is_instance_valid(player):
 		_bind_player()
 
